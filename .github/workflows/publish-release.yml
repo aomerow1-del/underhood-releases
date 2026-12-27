@@ -1,0 +1,66 @@
+name: Publish Public Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (e.g. v0.4.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: Publish GitHub Release Assets
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compose Release Body & Publish Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          VSIX_NAME=$(basename underhood-*.vsix)
+          NOTES_FILE="RELEASE_NOTES_${TAG}.md"
+          TITLE="${TAG} — Hardware MicroVM Isolation & Architectural Obsidian Redesign"
+
+          if [ -f "$NOTES_FILE" ]; then
+            cp "$NOTES_FILE" release-body.md
+          else
+            printf "# Underhood %s\n\nSee CHANGELOG.md for full details.\n" "$TAG" > release-body.md
+          fi
+
+          if [ -f "SHA256SUMS.txt" ]; then
+            {
+              echo ""
+              echo "### SHA-256 Checksums"
+              echo '```text'
+              cat SHA256SUMS.txt
+              echo '```'
+            } >> release-body.md
+          fi
+
+          ASSETS=(
+            "UnderhoodInstaller.msi#Underhood Windows Installer (MSI)"
+            "UnderhoodInstaller.exe#Underhood Windows Installer (Self-Extracting EXE)"
+            "Underhood-Portable.zip#Underhood Windows Portable (ZIP)"
+            "Underhood-macOS.zip#Underhood macOS App Bundle (ZIP)"
+            "${VSIX_NAME}#Underhood VS Code / Cursor / Windsurf Extension (VSIX)"
+            "SHA256SUMS.txt#SHA-256 Checksums"
+          )
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TITLE" --notes-file release-body.md --latest
+            gh release upload "$TAG" --clobber "${ASSETS[@]}"
+          else
+            gh release create "$TAG" --title "$TITLE" --notes-file release-body.md --latest "${ASSETS[@]}"
+          fi

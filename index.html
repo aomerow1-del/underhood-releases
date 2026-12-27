@@ -1,985 +1,702 @@
 <!DOCTYPE html>
-<html class="dark" lang="en">
+<html lang="en">
 <head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<meta name="description" content="Underhood — Zero-effort runner with built-in security sandboxing, malware detection, auto dependency install, and secrets auditing. For VS Code, Cursor, Windsurf & Windows Desktop."/>
-<title>Underhood — Zero-Effort Runner & Zero-Trust Sandbox</title>
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet"/>
-<script id="tailwind-config">
-    tailwind.config = {
-        darkMode: "class",
-        theme: {
-            extend: {
-                "colors": {
-                    "primary": "#4edea3",
-                    "secondary-container": "#03b5d3",
-                    "on-secondary": "#003640",
-                    "error-container": "#93000a",
-                    "on-surface": "#dde4dd",
-                    "surface-container-high": "#242c27",
-                    "surface": "#0e1511",
-                    "secondary": "#4cd7f6",
-                    "on-secondary-fixed": "#001f26",
-                    "inverse-primary": "#006c49",
-                    "surface-variant": "#2f3632",
-                    "primary-fixed": "#6ffbbe",
-                    "on-primary-fixed-variant": "#005236",
-                    "outline-variant": "#3c4a42",
-                    "error": "#ffb4ab",
-                    "on-error-container": "#ffdad6",
-                    "primary-container": "#10b981",
-                    "surface-container-low": "#161d19",
-                    "on-primary": "#003824",
-                    "surface-bright": "#343b36",
-                    "surface-container": "#1a211d",
-                    "background": "#05070c",
-                    "surface-container-lowest": "#09100c",
-                    "tertiary": "#ffb3af",
-                    "on-tertiary": "#650911",
-                    "inverse-surface": "#dde4dd",
-                    "on-secondary-container": "#00424e",
-                    "on-surface-variant": "#bbcabf",
-                    "primary-fixed-dim": "#4edea3",
-                    "surface-dim": "#0e1511",
-                    "tertiary-container": "#fc7c78",
-                    "surface-container-highest": "#2f3632",
-                    "on-primary-fixed": "#002113",
-                    "on-tertiary-container": "#711419",
-                    "on-error": "#690005",
-                    "on-primary-container": "#00422b",
-                    "on-background": "#dde4dd",
-                    "surface-tint": "#4edea3",
-                    "outline": "#86948a",
-                    "inverse-on-surface": "#2b322d"
-                },
-                "borderRadius": {
-                    "DEFAULT": "0.25rem",
-                    "lg": "0.5rem",
-                    "xl": "0.75rem",
-                    "2xl": "1rem",
-                    "full": "9999px"
-                },
-                "fontFamily": {
-                    "display": ["Outfit", "sans-serif"],
-                    "body": ["Inter", "sans-serif"],
-                    "mono": ["Fira Code", "monospace"]
-                }
-            }
-        }
-    }
-</script>
-<style>
-    body { background-color: #05070c; color: #dde4dd; overflow-x: hidden; font-family: 'Inter', sans-serif; }
-
-    .glass-panel {
-        background: rgba(14, 21, 17, 0.6);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-    }
-    .glass-panel-heavy {
-        background: rgba(14, 21, 17, 0.85);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    .neon-card {
-        transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-    }
-    .neon-card:hover {
-        border-color: rgba(78, 222, 163, 0.3);
-        box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.6);
-        transform: translateY(-2px);
-    }
-    .neon-card-cyan {
-        transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-    }
-    .neon-card-cyan:hover {
-        border-color: rgba(76, 215, 246, 0.3);
-        box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.6);
-        transform: translateY(-2px);
-    }
-
-    .btn-primary {
-        background: #4edea3;
-        color: #032115;
-        font-weight: 700;
-        transition: all 0.2s ease;
-        border: 1px solid #6ffbbe;
-    }
-    .btn-primary:hover {
-        background: #6ffbbe;
-        color: #001f13;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
-        transform: translateY(-1px);
-    }
-    .btn-ghost {
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        color: #dde4dd;
-        font-weight: 500;
-        transition: all 0.2s ease;
-    }
-    .btn-ghost:hover {
-        background: rgba(255, 255, 255, 0.08);
-        border-color: rgba(255, 255, 255, 0.25);
-        color: #ffffff;
-        transform: translateY(-1px);
-    }
-
-    .text-gradient {
-        color: #4edea3;
-    }
-
-    .terminal-bg { background-color: #020408; }
-
-    @keyframes fadeUp {
-        from { opacity: 0; transform: translateY(24px); }
-        to   { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes slideInMsg {
-        from { opacity: 0; transform: translateY(10px); }
-        to   { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes pulseGlow {
-        0%, 100% { box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
-        50%       { box-shadow: 0 4px 12px rgba(0,0,0,0.6); }
-    }
-    @keyframes ping-slow {
-        0%   { transform: scale(1);   opacity: 0.8; }
-        100% { transform: scale(1.8); opacity: 0; }
-    }
-
-    .stagger-1 { animation: fadeUp 0.7s ease-out 0.1s both; }
-    .stagger-2 { animation: fadeUp 0.7s ease-out 0.2s both; }
-    .stagger-3 { animation: fadeUp 0.7s ease-out 0.35s both; }
-    .stagger-4 { animation: fadeUp 0.7s ease-out 0.5s both; }
-
-    .chat-bubble { opacity: 0; animation: slideInMsg 0.4s ease forwards; animation-delay: var(--d, 0ms); }
-
-    .step-dot-active { animation: pulseGlow 1.5s ease-in-out infinite; }
-
-    ::-webkit-scrollbar { width: 7px; }
-    ::-webkit-scrollbar-track { background: #05070c; }
-    ::-webkit-scrollbar-thumb { background: #2f3632; border-radius: 4px; }
-    ::-webkit-scrollbar-thumb:hover { background: #86948a; }
-
-    .timeline-line { width: 2px; background: linear-gradient(to bottom, #10b981, #4cd7f6); }
-
-    /* Toggle switch visuals */
-    .toggle-on { background: rgba(78,222,163,0.15); border-color: rgba(78,222,163,0.5); }
-    .toggle-dot { box-shadow: 0 2px 6px rgba(0,0,0,0.5); }
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Underhood — Zero-effort project runner, self-repairing multi-runtime executor, secrets/malware auditor, and Workspace, Docker &amp; MicroVM sandbox for VS Code, Windows, macOS &amp; MCP agents." />
+  <title>Underhood — Zero-Effort Runner &amp; Isolated Sandbox</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet" />
 </head>
-<body class="antialiased">
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
 
-<!-- ── NAV ─────────────────────────────────────────────────────────────── -->
-<nav class="fixed top-0 w-full z-50 glass-panel-heavy border-b border-white/10 transition-all duration-300">
-  <div class="flex justify-between items-center px-6 py-3 max-w-7xl mx-auto">
-    <div class="flex items-center gap-2">
-      <span class="text-xl">🛡️</span>
-      <span class="font-display font-bold text-lg text-on-surface">Underhood</span>
-      <span class="text-[11px] font-mono bg-primary/15 text-primary border border-primary/30 rounded-full px-2 py-0.5 ml-1">v0.3.0</span>
-    </div>
-    <div class="hidden md:flex items-center gap-6">
-      <a class="text-sm text-primary font-medium hover:text-primary transition-colors flex items-center gap-1.5" href="#updates"><span class="w-1.5 h-1.5 rounded-full bg-primary "></span>What's New</a>
-      <a class="text-sm text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1" href="#demo-video"><span class="material-symbols-outlined text-[15px] text-secondary">play_circle</span>Video Tour</a>
-      <a class="text-sm text-on-surface-variant hover:text-primary transition-colors" href="#features">Features</a>
-      <a class="text-sm text-on-surface-variant hover:text-primary transition-colors" href="#preview">Preview</a>
-      <a class="text-sm text-on-surface-variant hover:text-primary transition-colors" href="#gallery">Gallery</a>
-      <a class="text-sm text-on-surface-variant hover:text-primary transition-colors" href="#token-savings">Token Savings</a>
-      <a class="text-sm text-on-surface-variant hover:text-primary transition-colors" href="#how-it-works">How It Works</a>
-      <a class="text-sm text-on-surface-variant hover:text-primary transition-colors" href="#install">Install</a>
-    </div>
-    <a class="hidden md:flex items-center gap-2 btn-ghost px-4 py-2 rounded-lg text-sm" href="https://github.com/aomerow1-del/underhood-releases" target="_blank" rel="noopener">
-      <span class="material-symbols-outlined text-[16px]">code</span> GitHub
-    </a>
-  </div>
-</nav>
+  <!-- ── Navigation ─────────────────────────────────────────────────────── -->
+  <nav class="site-nav" aria-label="Primary Navigation">
+    <div class="nav-inner">
+      <div class="flex items-center gap-3">
+        <a href="#" class="brand-link">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="4 17 10 11 4 5"></polyline>
+              <line x1="12" y1="19" x2="20" y2="19"></line>
+            </svg>
+          </span>
+          <span>Underhood</span>
+        </a>
+        <span class="version-tag">v0.4.0</span>
+      </div>
 
-<!-- ── HERO ─────────────────────────────────────────────────────────────── -->
-<header class="relative min-h-screen flex flex-col items-center justify-center pt-32 pb-20 px-6 overflow-hidden">
-  <!-- WebGL Shader Background -->
-  <div class="absolute inset-0 w-full h-full z-0 opacity-55">
-    <canvas id="shader-canvas" style="display:block;width:100%;height:100%"></canvas>
-    <script>
-    (function() {
-      const canvas = document.getElementById('shader-canvas');
-      function syncSize() {
-        const w = canvas.clientWidth || 1280, h = canvas.clientHeight || 720;
-        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-      }
-      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(syncSize).observe(canvas);
-      syncSize();
-      const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-      if (!gl) return;
-      const vs = `attribute vec2 a_position; varying vec2 v_uv; void main(){ v_uv = a_position*.5+.5; gl_Position=vec4(a_position,0.,1.); }`;
-      const fs = `precision highp float; uniform float u_time; uniform vec2 u_resolution;
-      void main(){
-        vec2 uv = gl_FragCoord.xy/u_resolution;
-        float t = u_time*.18;
-        float n1 = sin(uv.x*3.+t)*cos(uv.y*2.-t*.5);
-        float n2 = sin(uv.y*4.-t*.8)*cos(uv.x*2.5+t);
-        float n3 = sin((uv.x+uv.y)*2.+t*1.2);
-        vec3 base = vec3(.02,.028,.047);
-        vec3 c1 = vec3(.063,.725,.506);
-        vec3 c2 = vec3(.024,.714,.831);
-        vec3 col = base;
-        col = mix(col, c1, smoothstep(.2,.8,n1*.5+.5)*.28);
-        col = mix(col, c2, smoothstep(.3,.9,n2*.5+.5)*.28);
-        col = mix(col, c1, smoothstep(.4,1.,n3*.5+.5)*.18);
-        vec2 o1 = vec2(.3+.2*sin(t), .35+.18*cos(t));
-        vec2 o2 = vec2(.72+.18*cos(t*.7), .75+.12*sin(t*.5));
-        float d1 = length(uv-o1), d2 = length(uv-o2);
-        col += c1*(0.06/(d1+.12));
-        col += c2*(0.06/(d2+.12));
-        gl_FragColor = vec4(col,1.);
-      }`;
-      function cs(type,src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); return s; }
-      const prog = gl.createProgram();
-      gl.attachShader(prog, cs(gl.VERTEX_SHADER, vs));
-      gl.attachShader(prog, cs(gl.FRAGMENT_SHADER, fs));
-      gl.linkProgram(prog); gl.useProgram(prog);
-      const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
-      const pos = gl.getAttribLocation(prog,'a_position');
-      gl.enableVertexAttribArray(pos); gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
-      const uT = gl.getUniformLocation(prog,'u_time'), uR = gl.getUniformLocation(prog,'u_resolution');
-      function render(t){ if(typeof ResizeObserver==='undefined') syncSize(); gl.viewport(0,0,canvas.width,canvas.height); gl.uniform1f(uT,t*.001); gl.uniform2f(uR,canvas.width,canvas.height); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); requestAnimationFrame(render); }
-      render(0);
-    })();
-    </script>
-  </div>
+      <div class="nav-links">
+        <a href="#isolation">Sandbox &amp; MicroVM</a>
+        <a href="#preview">Live Simulator</a>
+        <a href="#preview-apps">Clients</a>
+        <a href="#gallery">Gallery</a>
+        <a href="#token-savings">Token Math</a>
+        <a href="#install">Install</a>
+      </div>
 
-  <!-- Hero Content -->
-  <div class="relative z-10 w-full max-w-5xl mx-auto text-center flex flex-col items-center gap-6 stagger-1">
-    <a href="#updates" class="inline-flex items-center gap-2 bg-primary/10 border border-primary/30 hover:border-primary/60 rounded-full px-4 py-1.5 text-sm text-primary font-medium mb-2 transition-all group">
-      <span class="w-2 h-2 rounded-full bg-primary "></span>
-      <span>✨ v0.3.0 Released — Multi-Runtime Engine & Zero-Trust Sandbox</span>
-      <span class="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
-    </a>
-
-    <h1 class="font-display font-bold text-[56px] md:text-[72px] leading-[1.05] tracking-tight">
-      <span class="text-gradient">Zero-Effort Runner</span><br/>
-      <span class="text-on-surface">/ Zero-Trust Sandbox</span>
-    </h1>
-
-    <p class="text-lg md:text-xl text-on-surface-variant max-w-3xl mx-auto leading-relaxed">
-      Self-repairing execution loop across <strong>10 languages</strong> (Python, Node, TypeScript, Go, Rust, .NET, Ruby, PHP, PowerShell, Lua). Auto-installs missing dependencies in sandboxed workspaces with anti-confusion protection.
-    </p>
-
-    <div class="flex flex-wrap items-center justify-center gap-3 w-full max-w-3xl">
-      <a href="https://github.com/aomerow1-del/underhood-releases/releases/latest/download/UnderhoodInstaller.msi" class="btn-primary font-semibold px-5 py-3 rounded-xl flex items-center gap-2 text-sm shadow-lg shadow-primary/20">
-        <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:'FILL' 1">download</span> Windows MSI
-      </a>
-      <a href="https://github.com/aomerow1-del/underhood-releases/releases/latest/download/Underhood-Portable.zip" class="btn-ghost px-5 py-3 rounded-xl flex items-center gap-2 text-sm">
-        <span class="material-symbols-outlined text-[18px]">folder_zip</span> Windows Portable
-      </a>
-      <a href="https://github.com/aomerow1-del/underhood-releases/releases/latest/download/Underhood-macOS.zip" class="btn-ghost px-5 py-3 rounded-xl flex items-center gap-2 text-sm">
-        <span class="material-symbols-outlined text-[18px]">laptop_mac</span> macOS App
-      </a>
-      <a href="https://github.com/aomerow1-del/underhood-releases/releases/latest/download/underhood-0.3.0.vsix" class="btn-ghost px-5 py-3 rounded-xl flex items-center gap-2 text-sm border-secondary/40 text-secondary hover:border-secondary">
-        <span class="material-symbols-outlined text-[18px]">extension</span> VS Code Ext
-      </a>
-      <a href="#demo-video" class="btn-ghost px-5 py-3 rounded-xl flex items-center gap-2 text-sm border-primary/40 text-primary hover:bg-primary/10">
-        <span class="material-symbols-outlined text-[18px]">play_circle</span> Watch 24s Demo
-      </a>
+      <div class="nav-actions">
+        <a class="btn btn-sm nav-github-desktop" href="https://github.com/aomerow1-del/underhood-releases" target="_blank" rel="noopener">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+          GitHub Releases
+        </a>
+        <button id="mobile-menu-btn" class="menu-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-nav">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
     </div>
 
-    <!-- Platform Badges -->
-    <div class="flex flex-wrap items-center justify-center gap-4 mt-4 pt-5 border-t border-white/8 opacity-80 text-sm text-on-surface-variant">
-      <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]">desktop_windows</span> Windows 10/11</span>
-      <span class="text-outline-variant">•</span>
-      <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]">laptop_mac</span> macOS 12+ (Universal)</span>
-      <span class="text-outline-variant">•</span>
-      <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]">code</span> VS Code</span>
-      <span class="text-outline-variant">•</span>
-      <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]">terminal</span> Cursor</span>
-      <span class="text-outline-variant">•</span>
-      <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]">waves</span> Windsurf</span>
-      <span class="text-outline-variant">•</span>
-      <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]">smart_toy</span> MCP Server for AI Agents</span>
+    <div id="mobile-nav" class="mobile-drawer" aria-label="Mobile Navigation">
+      <div class="mobile-drawer-links">
+        <a href="#isolation">Sandbox &amp; MicroVM</a>
+        <a href="#preview">Live Simulator</a>
+        <a href="#demo-video">Video Tour</a>
+        <a href="#preview-apps">Clients (Windows / macOS / VS Code)</a>
+        <a href="#gallery">Feature Gallery</a>
+        <a href="#token-savings">Token Math</a>
+        <a href="#install">Download &amp; Install</a>
+        <a href="https://github.com/aomerow1-del/underhood-releases" target="_blank" rel="noopener">GitHub Releases ↗</a>
+      </div>
     </div>
-  </div>
-</header>
+  </nav>
 
-<!-- ── WHAT'S NEW IN v0.3.0 (UPDATE NEWS) ────────────────────────────── -->
-<section class="py-16 px-6 relative z-10" id="updates">
-  <div class="max-w-7xl mx-auto">
-    <div class="glass-panel-heavy rounded-3xl p-8 md:p-12 border border-primary/30 shadow-2xl relative overflow-hidden">
-      <!-- Ambient Glow decoration -->
-      <div class="absolute -top-32 -right-32 w-[450px] h-[450px] bg-primary/10 rounded-full blur-3xl pointer-events-none"></div>
-      <div class="absolute -bottom-32 -left-32 w-[450px] h-[450px] bg-secondary/10 rounded-full blur-3xl pointer-events-none"></div>
-      
-      <div class="relative z-10 flex flex-col gap-8">
-        <!-- Release Header Banner -->
-        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
-          <div class="flex flex-wrap items-center gap-3">
-            <span class="px-3.5 py-1 bg-primary/20 border border-primary/50 rounded-full text-xs font-bold text-primary tracking-wide uppercase flex items-center gap-1.5">
-              <span class="w-1.5 h-1.5 rounded-full bg-primary "></span> MAJOR UPDATE
-            </span>
-            <span class="text-sm font-display font-semibold text-on-surface">Underhood v0.3.0</span>
-            <span class="text-xs text-on-surface-variant font-mono">• October 2026 Stable</span>
-          </div>
-          <div class="flex items-center gap-4">
-            <a href="https://github.com/aomerow1-del/underhood-releases/releases/tag/v0.3.0" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs text-primary hover:underline font-medium">
-              Full Release Notes on GitHub <span class="material-symbols-outlined text-[14px]">open_in_new</span>
-            </a>
-          </div>
-        </div>
-
+  <main id="main-content">
+    <!-- ── Hero ─────────────────────────────────────────────────────────── -->
+    <header class="hero">
+      <div class="container hero-layout">
         <div>
-          <h2 class="font-display font-bold text-3xl md:text-5xl text-on-surface mb-4 leading-tight">
-            What's New in v0.3.0: <span class="text-gradient">Multi-Runtime Self-Repair</span> & Strict Sandboxing
-          </h2>
-          <p class="text-on-surface-variant text-base md:text-lg max-w-3xl leading-relaxed">
-            The biggest upgrade to Underhood yet. Run, repair, and sandbox code across 10 programming languages with zero virtualenv setup, automated protection against dependency confusion, reproducible lockfiles, and direct AI agent integration.
+          <div class="hero-kicker">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+            <span>Multi-Runtime Runner · Docker &amp; Hardware MicroVM Sandbox</span>
+          </div>
+          <h1 class="hero-title">
+            Zero-Effort Runner.<br />
+            <span class="accent-emerald">Zero-Trust Isolation.</span>
+          </h1>
+          <p class="hero-subtitle">
+            Detect any codebase across <strong>10 self-repairing runtimes</strong> (Python, Node, TypeScript, Go, Rust, .NET, Ruby, PHP, PowerShell, Lua), catch secrets and malware before execution, and isolate runs in <strong>Workspace</strong>, <strong>Docker</strong>, or <strong>MicroVM</strong> mode.
           </p>
-        </div>
 
-        <!-- 4 Key Innovation Highlights Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 pt-2">
-          <!-- Card 1 -->
-          <div class="glass-panel p-5 rounded-2xl border border-white/10 hover:border-primary/40 transition-all flex flex-col gap-3">
-            <div class="w-10 h-10 rounded-xl bg-primary/10 border border-primary/25 flex items-center justify-center text-primary text-xl">
-              ⚡
-            </div>
-            <h3 class="font-display font-semibold text-base text-on-surface">10 Self-Repairing Runtimes</h3>
-            <p class="text-xs text-on-surface-variant leading-relaxed">
-              Auto-interception of missing libraries for <strong>Python, Node, TypeScript (Bun/Deno), Go, Rust, .NET/C#, Ruby, PHP, PowerShell</strong>, and <strong>Lua</strong>.
-            </p>
-            <div class="mt-auto pt-2 flex flex-wrap gap-1 text-[10px] font-mono text-primary/80">
-              <span class="bg-primary/10 px-1.5 py-0.5 rounded">Python</span>
-              <span class="bg-primary/10 px-1.5 py-0.5 rounded">TS/Bun</span>
-              <span class="bg-primary/10 px-1.5 py-0.5 rounded">Go</span>
-              <span class="bg-primary/10 px-1.5 py-0.5 rounded">Rust</span>
-              <span class="bg-primary/10 px-1.5 py-0.5 rounded">C#</span>
-              <span class="bg-primary/10 px-1.5 py-0.5 rounded">Ruby</span>
-            </div>
-          </div>
-
-          <!-- Card 2 -->
-          <div class="glass-panel p-5 rounded-2xl border border-white/10 hover:border-secondary/40 transition-all flex flex-col gap-3">
-            <div class="w-10 h-10 rounded-xl bg-secondary/10 border border-secondary/25 flex items-center justify-center text-secondary text-xl">
-              🛡️
-            </div>
-            <h3 class="font-display font-semibold text-base text-on-surface">Anti-Dependency Confusion</h3>
-            <p class="text-xs text-on-surface-variant leading-relaxed">
-              New <code>is_local_module</code> guardian stops public registry downloads of local workspace files. Deep <code>IMPORT_ALIAS_MAP</code> resolves imports like <code>PIL</code> → <code>Pillow</code> and <code>cv2</code> → <code>opencv-python</code>.
-            </p>
-            <div class="mt-auto pt-2 flex flex-wrap gap-1 text-[10px] font-mono text-secondary/80">
-              <span class="bg-secondary/10 px-1.5 py-0.5 rounded">Zero Shadowing</span>
-              <span class="bg-secondary/10 px-1.5 py-0.5 rounded">Canonical Map</span>
-            </div>
-          </div>
-
-          <!-- Card 3 -->
-          <div class="glass-panel p-5 rounded-2xl border border-white/10 hover:border-primary/40 transition-all flex flex-col gap-3">
-            <div class="w-10 h-10 rounded-xl bg-primary/10 border border-primary/25 flex items-center justify-center text-primary text-xl">
-              📦
-            </div>
-            <h3 class="font-display font-semibold text-base text-on-surface">Isolated Sandboxes & Lockfiles</h3>
-            <p class="text-xs text-on-surface-variant leading-relaxed">
-              Auto-installed packages live safely in local sandbox folders (<code>.underhood_libs</code>, <code>.underhood_gems</code>, <code>lua_modules</code>). Tracks every dependency in <code>underhood.lock.json</code> with 1-click clean.
-            </p>
-            <div class="mt-auto pt-2 flex flex-wrap gap-1 text-[10px] font-mono text-primary/80">
-              <span class="bg-primary/10 px-1.5 py-0.5 rounded">Lockfile</span>
-              <span class="bg-primary/10 px-1.5 py-0.5 rounded">--export-manifest</span>
-            </div>
-          </div>
-
-          <!-- Card 4 -->
-          <div class="glass-panel p-5 rounded-2xl border border-white/10 hover:border-secondary/40 transition-all flex flex-col gap-3">
-            <div class="w-10 h-10 rounded-xl bg-secondary/10 border border-secondary/25 flex items-center justify-center text-secondary text-xl">
-              🤖
-            </div>
-            <h3 class="font-display font-semibold text-base text-on-surface">AI Agent MCP Server Tools</h3>
-            <p class="text-xs text-on-surface-variant leading-relaxed">
-              Claude Desktop, Cursor, and Windsurf can natively invoke <code>analyze_project</code>, <code>run_code_with_repair</code>, <code>clean_sandbox</code>, and <code>export_manifest</code> without burning context tokens.
-            </p>
-            <div class="mt-auto pt-2 flex flex-wrap gap-1 text-[10px] font-mono text-secondary/80">
-              <span class="bg-secondary/10 px-1.5 py-0.5 rounded">Claude</span>
-              <span class="bg-secondary/10 px-1.5 py-0.5 rounded">Cursor</span>
-              <span class="bg-secondary/10 px-1.5 py-0.5 rounded">Windsurf</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Download Banner inside update box -->
-        <div class="bg-surface-container-low/80 rounded-2xl p-6 border border-white/8 flex flex-col md:flex-row items-center justify-between gap-4 mt-2">
-          <div class="flex items-center gap-4">
-            <span class="text-3xl">🚀</span>
-            <div>
-              <div class="font-display font-semibold text-base text-on-surface">Download Underhood v0.3.0</div>
-              <div class="text-xs text-on-surface-variant">Available for Windows, macOS (Universal), and VS Code / Cursor / Windsurf.</div>
-            </div>
-          </div>
-          <div class="flex flex-wrap gap-2 w-full md:w-auto">
-            <a href="https://github.com/aomerow1-del/underhood-releases/releases/latest/download/UnderhoodInstaller.msi" class="btn-primary text-xs font-semibold px-4 py-2.5 rounded-lg flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-[15px]" style="font-variation-settings:'FILL' 1">download</span> Windows MSI
+          <div class="hero-cta-row">
+            <a href="https://github.com/aomerow1-del/underhood-releases/releases/latest/download/UnderhoodInstaller.msi" class="btn btn-primary">
+              Windows MSI
             </a>
-            <a href="https://github.com/aomerow1-del/underhood-releases/releases/latest/download/Underhood-macOS.zip" class="btn-ghost text-xs px-4 py-2.5 rounded-lg flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-[15px]">laptop_mac</span> macOS App
+            <a href="https://github.com/aomerow1-del/underhood-releases/releases/latest/download/Underhood-macOS.zip" class="btn">
+              macOS App
             </a>
-            <a href="https://github.com/aomerow1-del/underhood-releases/releases/latest/download/underhood-0.3.0.vsix" class="btn-ghost text-xs px-4 py-2.5 rounded-lg flex items-center gap-1.5 border-secondary/40 text-secondary">
-              <span class="material-symbols-outlined text-[15px]">extension</span> VSIX (0.3.0)
+            <a href="https://github.com/aomerow1-del/underhood-releases/releases/latest/download/underhood-0.4.0.vsix" class="btn btn-sky">
+              VS Code VSIX
+            </a>
+            <a href="#preview" class="btn">
+              Try Interactive Simulator
             </a>
           </div>
-        </div>
 
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ── SCAN IN ACTION ──────────────────────────────────────────────────── -->
-<section class="py-20 px-6 relative z-10" id="preview">
-  <div class="max-w-7xl mx-auto">
-    <div class="text-center mb-14 stagger-2">
-      <h2 class="font-display font-bold text-4xl text-on-surface mb-3">Scan in Action</h2>
-      <p class="text-on-surface-variant text-lg">Real-time threat detection with a live terminal view.</p>
-    </div>
-
-    <!-- App Window Mockup -->
-    <div class="glass-panel rounded-2xl overflow-hidden mx-auto max-w-5xl border border-white/10 shadow-2xl stagger-3">
-      <!-- Title bar -->
-      <div class="bg-surface-container/60 px-4 py-3 flex items-center gap-3 border-b border-white/10">
-        <div class="flex gap-1.5">
-          <div class="w-3 h-3 rounded-full bg-error shadow-sm"></div>
-          <div class="w-3 h-3 rounded-full bg-[#fbbc04]"></div>
-          <div class="w-3 h-3 rounded-full bg-primary shadow-sm"></div>
-        </div>
-        <div class="flex-1 text-center font-mono text-xs text-on-surface-variant">underhood-agent.exe — main.py</div>
-      </div>
-      <!-- Body -->
-      <div class="flex flex-col md:flex-row">
-        <!-- Left: Toggles -->
-        <div class="w-full md:w-56 bg-surface-container-low/80 p-5 border-r border-white/8 flex flex-col gap-5">
-          <p class="text-xs text-on-surface-variant font-semibold uppercase tracking-widest mb-1">Scan Config</p>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-on-surface flex items-center gap-2"><span class="material-symbols-outlined text-primary text-[17px]">shield</span>Malware Scan</span>
-            <div class="w-9 h-5 toggle-on rounded-full relative border">
-              <div class="absolute right-0.5 top-0.5 w-4 h-4 bg-primary rounded-full toggle-dot"></div>
-            </div>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-on-surface flex items-center gap-2"><span class="material-symbols-outlined text-primary text-[17px]">key</span>Secrets & Leaks</span>
-            <div class="w-9 h-5 toggle-on rounded-full relative border">
-              <div class="absolute right-0.5 top-0.5 w-4 h-4 bg-primary rounded-full toggle-dot"></div>
-            </div>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-on-surface flex items-center gap-2"><span class="material-symbols-outlined text-primary text-[17px]">deployed_code</span>Sandbox</span>
-            <div class="w-9 h-5 toggle-on rounded-full relative border">
-              <div class="absolute right-0.5 top-0.5 w-4 h-4 bg-primary rounded-full toggle-dot"></div>
-            </div>
+          <div class="platform-strip">
+            <span class="platform-item">Windows 10/11 (C# WinForms)</span>
+            <span aria-hidden="true">·</span>
+            <span class="platform-item">macOS 13+ (SwiftUI Universal)</span>
+            <span aria-hidden="true">·</span>
+            <span class="platform-item">VS Code / Cursor / Windsurf</span>
+            <span aria-hidden="true">·</span>
+            <span class="platform-item">MCP Server (AI Agents)</span>
           </div>
         </div>
-        <!-- Right: Terminal -->
-        <div class="flex-1 terminal-bg p-5 font-mono text-sm overflow-x-auto">
-          <div class="text-on-surface-variant/50 mb-3 text-xs">Underhood v0.3.0 initialized — Multi-Runtime Zero-Trust Engine</div>
-          <div class="flex gap-2 mb-1.5"><span class="text-secondary">&gt;&gt;</span><span class="text-on-surface-variant">Detecting runtime...</span><span class="text-primary ml-auto">TypeScript (Bun) / Python 3.11 ✓</span></div>
-          <div class="flex gap-2 mb-1.5"><span class="text-secondary">&gt;&gt;</span><span class="text-on-surface-variant">Resolving imports & aliases...</span><span class="text-primary ml-auto">PIL → Pillow ✓</span></div>
-          <div class="flex gap-2 mb-1.5"><span class="text-primary">✓</span><span class="text-on-surface-variant">Dependencies sandboxed (.underhood_libs) & pinned</span></div>
-          <div class="flex gap-2 mb-1.5"><span class="text-primary">✓</span><span class="text-on-surface-variant">Malware scan clear — 0 threats</span></div>
-          <div class="flex gap-2 mb-3"><span class="text-[#fbbc04]">⚠</span><span class="text-[#fbbc04]">Scanning for secrets and credentials...</span></div>
-          <!-- Leak card -->
-          <div class="border border-error/40 bg-error/8 rounded-lg p-3 relative overflow-hidden">
-            <div class="absolute left-0 top-0 w-1 h-full bg-error shadow-sm"></div>
-            <div class="flex items-center gap-2 text-error font-bold text-xs mb-2 ml-2">
-              <span class="material-symbols-outlined text-[15px]">warning</span> HIGH SEVERITY — CREDENTIAL LEAK DETECTED
-            </div>
-            <div class="ml-2 text-xs text-on-surface-variant">
-              <span class="text-on-surface-variant/60">File:</span> <span class="text-error/80">scenes/Main.tscn</span> &nbsp;|&nbsp;
-              <span class="text-on-surface-variant/60">Line 16:</span> <span class="text-error">AWS_SECRET_KEY = "<span class="blur-sm select-none">AKIAIOSFODNN7EXAMPLE</span>"</span>
-            </div>
+
+        <aside class="hero-spec-panel" aria-label="Underhood v0.4.0 Architecture Highlights">
+          <div class="spec-panel-head">
+            <span>engine/sandbox.py · v0.4.0</span>
+            <span class="tag emerald">Hardened</span>
           </div>
-          <div class="flex items-center gap-1 mt-3 text-secondary"><span class="">_</span></div>
+          <div class="spec-row">
+            <span class="spec-key">Isolation Modes</span>
+            <span class="spec-val">none · docker · microvm</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-key">MicroVM Providers</span>
+            <span class="spec-val">Firecracker · Kata · krun · WSL2 · Lima · Apple · QEMU</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-key">10 Auto-Repair Runtimes</span>
+            <span class="spec-val">Py · JS · TS · Go · Rust · C# · Rb · PHP · PS · Lua</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-key">Input &amp; Supply-Chain Guard</span>
+            <span class="spec-val">Flag guard · ./ dash prefix · HTTPS-only · Secrets/VT</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-key">Offline Air-Gap</span>
+            <span class="spec-val">--network=none · QEMU -nic none</span>
+          </div>
+        </aside>
+      </div>
+    </header>
+
+    <!-- ── Sandbox & Core Capabilities ──────────────────────────────────── -->
+    <section class="section section-muted" id="isolation">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Core Architecture</div>
+          <h2 class="section-title">Choose Your Trust Boundary — From Local Folders to Hardware MicroVMs</h2>
+          <p class="section-lead">Docker stays fully supported alongside hardware-virtualized MicroVMs with a dedicated guest kernel, unified across CLI, Windows, macOS, VS Code, and MCP.</p>
+        </div>
+
+        <div class="cards-4">
+          <article class="panel">
+            <div class="panel-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18"></path></svg>
+            </div>
+            <h3 class="panel-title">Workspace + Docker + MicroVM</h3>
+            <p class="panel-body">Run fast in project-local <code>.underhood_libs</code>, hardened <code>--cap-drop=ALL</code> Docker containers, or hardware MicroVMs (Firecracker, Kata, krunvm, WSL2, Lima, QEMU).</p>
+            <div class="chip-row">
+              <span class="chip">--sandbox=docker</span>
+              <span class="chip">--sandbox=microvm</span>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-icon sky" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            </div>
+            <h3 class="panel-title">10 Self-Repairing Runtimes</h3>
+            <p class="panel-body">Zero-manifest standalone script folders and mixed repos work automatically. Traps missing imports, resolves aliases (<code>PIL</code> → <code>Pillow</code>), ignores <code>node:</code> built-ins, and retries.</p>
+            <div class="chip-row">
+              <span class="chip">Python</span>
+              <span class="chip">TS/Bun</span>
+              <span class="chip">Go</span>
+              <span class="chip">Rust</span>
+              <span class="chip">C#</span>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            </div>
+            <h3 class="panel-title">Defense-in-Depth Hardening</h3>
+            <p class="panel-body">Blocks CLI flag injection (<code>--index-url=...</code>), prefixes leading-dash scripts (<code>./-foo.py</code>), redacts leaked credentials, and checks SHA-256 hashes without uploading source code.</p>
+            <div class="chip-row">
+              <span class="chip">Secrets Audit</span>
+              <span class="chip">HTTPS-Only</span>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-icon sky" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            </div>
+            <h3 class="panel-title">Native MCP Server Tools</h3>
+            <p class="panel-body">Exposes <code>analyze_project</code>, <code>run_project</code>, <code>check_sandbox_backends</code>, <code>clean_sandbox</code>, and <code>export_manifest</code> directly to Claude Desktop, Cursor, and Windsurf.</p>
+            <div class="chip-row">
+              <span class="chip">underhood_mcp</span>
+              <span class="chip">149 Tests Passing</span>
+            </div>
+          </article>
         </div>
       </div>
-    </div>
-  </div>
-</section>
+    </section>
 
-<!-- ── PRODUCT DEMO VIDEO (HYPERFRAMES) ──────────────────────────────── -->
-<section class="py-20 px-6 relative z-10 border-t border-white/5 bg-gradient-to-b from-surface/40 via-surface-container-low/30 to-surface/40" id="demo-video">
-  <div class="max-w-6xl mx-auto">
-    <div class="text-center mb-10">
-      <div class="inline-flex items-center gap-2 bg-primary/10 border border-primary/30 rounded-full px-4 py-1 text-xs text-primary font-semibold uppercase tracking-wider mb-3">
-        <span class="w-2 h-2 rounded-full bg-primary "></span>
-        HyperFrames Cinematic Demo
+    <!-- ── Interactive Scan Simulator ───────────────────────────────────── -->
+    <section class="section" id="preview">
+      <div class="container">
+        <div class="section-header centered">
+          <div class="eyebrow">Interactive Sandbox Simulator</div>
+          <h2 class="section-title">Scan &amp; Isolation in Action</h2>
+          <p class="section-lead">Switch isolation tiers and security gates below to inspect the exact hardened command, dependency repair flow, and leak alerts.</p>
+        </div>
+
+        <div class="workbench-frame">
+          <div class="workbench-bar">
+            <span class="mono" style="font-size:12px;color:var(--text);">underhood · main.py (Python 3.12)</span>
+            <span id="sim-badge" class="tag emerald">MicroVM · Dedicated Kernel</span>
+          </div>
+
+          <div class="workbench-body">
+            <div class="workbench-sidebar">
+              <div>
+                <span class="ctrl-label">Isolation Tier</span>
+                <div class="seg-3" role="group" aria-label="Sandbox Isolation Tier">
+                  <button type="button" class="seg-btn" data-tier="none">Workspace</button>
+                  <button type="button" class="seg-btn" data-tier="docker">Docker</button>
+                  <button type="button" class="seg-btn active" data-tier="microvm">MicroVM</button>
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <span class="ctrl-label">Security Gates</span>
+                <button type="button" id="sw-malware" class="switch-btn" role="switch" aria-checked="true">
+                  <span>Malware Hash Scan</span>
+                  <span class="switch-pill" aria-hidden="true"></span>
+                </button>
+                <button type="button" id="sw-secrets" class="switch-btn" role="switch" aria-checked="true">
+                  <span>Secrets &amp; Leaks Audit</span>
+                  <span class="switch-pill" aria-hidden="true"></span>
+                </button>
+                <button type="button" id="sw-offline" class="switch-btn" role="switch" aria-checked="false">
+                  <span>Offline Air-Gap (--network=none)</span>
+                  <span class="switch-pill" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="workbench-terminal" aria-live="polite">
+              <div id="sim-cmd" class="term-cmd"></div>
+              <div class="term-line"><span class="term-muted">&gt;&gt; Detecting layout &amp; runtime...</span><span class="term-ok">Python 3.12 (standalone script)</span></div>
+              <div class="term-line"><span class="term-muted">&gt;&gt; Auditing package names (is_safe_package_name)...</span><span class="term-ok">PIL → Pillow (verified)</span></div>
+              <div id="sim-malware-line" class="term-line"><span class="term-ok">✓ Malware scan clear — SHA-256 hash check clean (0 threats)</span></div>
+              <div id="sim-offline-line" class="term-line"><span class="term-muted">Network policy: isolated bridge (HTTPS-only downloads)</span></div>
+              <div id="sim-secret-box" class="leak-alert">
+                <div style="font-weight:700;color:var(--red);margin-bottom:4px;">HIGH SEVERITY — CREDENTIAL LEAK DETECTED (REDACTED)</div>
+                <div class="term-muted">File: <code>scenes/Main.tscn</code> · Line 16 · Preview: <code>AWS_SECRET_KEY = "AKIA****************"</code></div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-      <h2 class="font-display font-bold text-4xl md:text-5xl text-on-surface mb-3">
-        Watch Underhood <span class="text-gradient">v0.3.0</span> in Action
-      </h2>
-      <p class="text-on-surface-variant text-base md:text-lg max-w-2xl mx-auto">
-        A 24-second tour of autonomous dependency self-repair, Windows Defender pre-flight malware blocking, and the refreshed Impeccable multi-platform experience.
-      </p>
-    </div>
+    </section>
 
-    <!-- Video Player Container with Window Frame -->
-    <div class="glass-panel-heavy rounded-2xl overflow-hidden border border-white/15 shadow-2xl max-w-5xl mx-auto neon-card">
-      <div class="bg-surface-container/80 px-4 py-3 flex items-center justify-between border-b border-white/10">
+    <!-- ── Product Demo Video ───────────────────────────────────────────── -->
+    <section class="section section-muted" id="demo-video">
+      <div class="container">
+        <div class="section-header centered">
+          <div class="eyebrow">24-Second Walkthrough</div>
+          <h2 class="section-title">Watch Underhood v0.4.0 in Action</h2>
+          <p class="section-lead">Autonomous dependency repair, Defender/VirusTotal hash scanning, and multi-platform client workflows.</p>
+        </div>
+
+        <div class="video-frame">
+          <div style="background:#000;aspect-ratio:16 / 9;">
+            <video id="hyperframes-video-player" controls playsinline loop poster="desktop_preview.png" style="width:100%;height:100%;object-fit:contain;">
+              <source src="underhood_hyperframe_demo.mp4" type="video/mp4" />
+              Your browser does not support HTML5 video.
+            </video>
+          </div>
+          <div class="video-meta-bar">
+            <span>underhood_hyperframe_demo.mp4 · 1080p 30fps · Stereo AAC</span>
+            <a href="underhood_hyperframe_demo.mp4" download class="accent-emerald" style="font-weight:600;">Download MP4 (7.4 MB) ↓</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Triple Platform Clients ──────────────────────────────────────── -->
+    <section class="section" id="preview-apps">
+      <div class="container">
+        <div class="section-header centered">
+          <div class="eyebrow">Native Clients</div>
+          <h2 class="section-title">One Engine. Three Native Interfaces.</h2>
+          <p class="section-lead">Consistent Workspace, Docker, and MicroVM controls across Windows, macOS, and VS Code / Cursor. Click any preview to inspect full-size.</p>
+        </div>
+
+        <div class="cards-3">
+          <article class="media-card">
+            <div class="media-card-head">
+              <span>Windows Desktop</span>
+              <span class="tag emerald">C# WinForms</span>
+            </div>
+            <button type="button" class="media-thumb-btn lightbox-trigger" data-src="desktop_preview.png" data-title="Windows Desktop Client (C# WinForms)">
+              <img src="desktop_preview.png" alt="Underhood Windows Desktop Application" />
+              <span class="zoom-hint">Inspect</span>
+            </button>
+            <div class="media-card-foot">
+              Quick isolation badge on the drop zone, Hyper-V WSL2 / QEMU hypervisor selector, Defender hooks, and escaped HTML scan reports.
+            </div>
+          </article>
+
+          <article class="media-card">
+            <div class="media-card-head">
+              <span>macOS App</span>
+              <span class="tag sky">SwiftUI Native</span>
+            </div>
+            <button type="button" class="media-thumb-btn lightbox-trigger" data-src="macos_preview.png" data-title="macOS Native SwiftUI Client">
+              <img src="macos_preview.png" alt="Underhood macOS Native SwiftUI Application" />
+              <span class="zoom-hint">Inspect</span>
+            </button>
+            <div class="media-card-foot">
+              Segmented Workspace / Docker / MicroVM picker, Apple container/Lima/krunvm/QEMU detection, stop button, and dependency chips.
+            </div>
+          </article>
+
+          <article class="media-card">
+            <div class="media-card-head">
+              <span>VS Code &amp; Cursor</span>
+              <span class="tag emerald">VSIX Extension</span>
+            </div>
+            <button type="button" class="media-thumb-btn lightbox-trigger" data-src="vscode_preview.png" data-title="VS Code &amp; Cursor Extension">
+              <img src="vscode_preview.png" alt="Underhood VS Code Extension Preview" />
+              <span class="zoom-hint">Inspect</span>
+            </button>
+            <div class="media-card-foot">
+              Activity Bar isolation controls, live filterable output panel, collapsible AI Advisor, keyboard shortcut (<code>Ctrl+Shift+U</code>), and theme sync.
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Feature Gallery ──────────────────────────────────────────────── -->
+    <section class="section section-muted" id="gallery">
+      <div class="container">
+        <div class="section-header centered">
+          <div class="eyebrow">Feature Gallery</div>
+          <h2 class="section-title">Diagnostics, Caching &amp; Runtime Audits</h2>
+          <p class="section-lead">Click any screenshot to inspect full-resolution UI workflows.</p>
+        </div>
+
+        <div class="cards-3">
+          <article class="media-card">
+            <div class="media-card-head"><span>Python Auto-Install</span><span class="tag emerald">.underhood_libs</span></div>
+            <button type="button" class="media-thumb-btn lightbox-trigger" data-src="preview_python_run.png" data-title="Python 3.12 Zero-Manifest &amp; Auto-Install">
+              <img src="preview_python_run.png" alt="Python Auto-Install Run" />
+              <span class="zoom-hint">Inspect</span>
+            </button>
+            <div class="media-card-foot">Resolves missing PyPI packages into an isolated local folder after Zero-Trust pre-flight checks.</div>
+          </article>
+
+          <article class="media-card">
+            <div class="media-card-head"><span>TypeScript &amp; Bun</span><span class="tag sky">Zero-Config</span></div>
+            <button type="button" class="media-thumb-btn lightbox-trigger" data-src="preview_bun_run.png" data-title="TypeScript &amp; Bun Execution">
+              <img src="preview_bun_run.png" alt="TypeScript and Bun Execution" />
+              <span class="zoom-hint">Inspect</span>
+            </button>
+            <div class="media-card-foot">Direct TypeScript execution via Bun with built-in <code>node:</code> / <code>bun:</code> / <code>deno:</code> module filtering.</div>
+          </article>
+
+          <article class="media-card">
+            <div class="media-card-head"><span>Rust Cargo Toolchain</span><span class="tag amber">Native Build</span></div>
+            <button type="button" class="media-thumb-btn lightbox-trigger" data-src="preview_rust_toolchain.png" data-title="Rust Cargo Toolchain Detection">
+              <img src="preview_rust_toolchain.png" alt="Rust Cargo Toolchain" />
+              <span class="zoom-hint">Inspect</span>
+            </button>
+            <div class="media-card-foot">Audits <code>cargo</code>, <code>rustc</code>, and linker requirements before executing native builds cleanly.</div>
+          </article>
+
+          <article class="media-card">
+            <div class="media-card-head"><span>Cache &amp; Downloads</span><span class="tag emerald">Reclaim Disk</span></div>
+            <button type="button" class="media-thumb-btn lightbox-trigger" data-src="preview_cache_manager.png" data-title="Downloads &amp; Cache Manager">
+              <img src="preview_cache_manager.png" alt="Downloads and Cache Manager" />
+              <span class="zoom-hint">Inspect</span>
+            </button>
+            <div class="media-card-foot">Tracks cached archives and sandbox folders across repositories with 1-click workspace cleanup.</div>
+          </article>
+
+          <article class="media-card">
+            <div class="media-card-head"><span>Execution Audit History</span><span class="tag sky">Telemetry</span></div>
+            <button type="button" class="media-thumb-btn lightbox-trigger" data-src="preview_history.png" data-title="Execution Audit History">
+              <img src="preview_history.png" alt="Audit History Log" />
+              <span class="zoom-hint">Inspect</span>
+            </button>
+            <div class="media-card-foot">Records runtimes, exit codes, isolation tier, and security clearance across recent sessions.</div>
+          </article>
+
+          <article class="media-card">
+            <div class="media-card-head"><span>Security &amp; Sandbox Settings</span><span class="tag red">Zero-Trust</span></div>
+            <button type="button" class="media-thumb-btn lightbox-trigger" data-src="preview_settings.png" data-title="Sandbox &amp; Security Settings">
+              <img src="preview_settings.png" alt="Sandbox and Security Settings" />
+              <span class="zoom-hint">Inspect</span>
+            </button>
+            <div class="media-card-foot">Configure VirusTotal / Defender checks, Docker vs. MicroVM hypervisors, and air-gapped Offline mode.</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── AI Token Savings ─────────────────────────────────────────────── -->
+    <section class="section" id="token-savings">
+      <div class="container">
+        <div class="section-header centered">
+          <div class="eyebrow">AI Coding Agents</div>
+          <h2 class="section-title">Eliminate Multi-Turn Dependency Ping-Pong</h2>
+          <p class="section-lead">Instead of spending 28,000 context tokens chasing missing libraries one traceback at a time, Underhood repairs the environment in one shot.</p>
+        </div>
+
+        <div class="cards-2">
+          <div class="compare-box" style="border-color:var(--red-border);">
+            <div class="compare-head" style="color:var(--red);">
+              <span>Without Underhood</span>
+              <span class="mono" style="font-size:12px;">7 turns · ~28,000 tokens</span>
+            </div>
+            <div class="compare-body">
+              <div class="msg-line"><strong style="color:var(--sky);">User:</strong> Run this Python analysis script.</div>
+              <div class="msg-line"><strong style="color:var(--red);">Traceback:</strong> ModuleNotFoundError: No module named 'pandas'</div>
+              <div class="msg-line"><strong style="color:var(--sky);">AI:</strong> Run <code>pip install pandas</code> and try again...</div>
+              <div class="msg-line"><strong style="color:var(--red);">Traceback:</strong> ModuleNotFoundError: No module named 'cv2'</div>
+              <div class="msg-line"><strong style="color:var(--red);">Result:</strong> 5 more manual retry prompts burning full context history.</div>
+            </div>
+          </div>
+
+          <div class="compare-box" style="border-color:var(--emerald-border);">
+            <div class="compare-head" style="color:var(--emerald);">
+              <span>With Underhood</span>
+              <span class="mono" style="font-size:12px;">1 turn · ~1,500 tokens</span>
+            </div>
+            <div class="compare-body">
+              <div class="msg-line"><strong style="color:var(--sky);">Agent:</strong> <code>run_project(path, sandbox_mode="microvm")</code></div>
+              <div class="msg-line"><span class="term-ok">✓ Detected Python · audited secrets &amp; package names</span></div>
+              <div class="msg-line"><span class="term-ok">✓ Auto-resolved aliases (cv2 → opencv-python) in sandbox</span></div>
+              <div class="msg-line"><span class="term-ok">✓ Executed cleanly inside MicroVM (exit code 0)</span></div>
+              <div class="msg-line"><strong style="color:var(--emerald);">Result:</strong> Completed stdout returned in a single tool call.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-bar">
+          <div class="stat-cell">
+            <div class="stat-num">95%</div>
+            <div class="stat-label">Fewer context tokens per broken repo</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-num">1×</div>
+            <div class="stat-label">Round-trip via MCP or CLI</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-num">3</div>
+            <div class="stat-label">Tiers: Workspace · Docker · MicroVM</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── How It Works ─────────────────────────────────────────────────── -->
+    <section class="section section-muted" id="how-it-works">
+      <div class="container">
+        <div class="section-header centered">
+          <div class="eyebrow">Workflow</div>
+          <h2 class="section-title">How It Works</h2>
+          <p class="section-lead">From unknown repo to audited, sandboxed execution in three deterministic steps.</p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="panel">
+            <span class="step-num">01 / DETECT &amp; AUDIT</span>
+            <h3 class="panel-title">Recognize Project &amp; Tools</h3>
+            <p class="panel-body">Detects manifests and standalone scripts across 16+ project layouts and audits local SDK versions, missing compilers, and exposed secrets.</p>
+          </article>
+          <article class="panel">
+            <span class="step-num">02 / ISOLATE</span>
+            <h3 class="panel-title">Pick Your Sandbox Tier</h3>
+            <p class="panel-body">Run locally in Workspace folders, inside hardened ephemeral Docker containers, or in hardware-isolated MicroVMs (Firecracker, Kata, WSL2, Lima, QEMU).</p>
+          </article>
+          <article class="panel">
+            <span class="step-num">03 / SELF-REPAIR</span>
+            <h3 class="panel-title">Validate &amp; Execute Cleanly</h3>
+            <p class="panel-body">Validates dependency names against injection, installs missing libraries into isolated caches, and streams structured JSON + HTML reports.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Install ──────────────────────────────────────────────────────── -->
+    <section class="section" id="install">
+      <div class="container">
+        <div class="section-header centered">
+          <div class="eyebrow">Downloads</div>
+          <h2 class="section-title">Get Started with Underhood v0.4.0</h2>
+          <p class="section-lead">Installers for Windows and macOS, plus the VSIX extension for VS Code, Cursor, and Windsurf.</p>
+        </div>
+
+        <div class="cards-3">
+          <article class="panel">
+            <h3 class="panel-title">Windows Desktop</h3>
+            <p class="panel-body">Windows 10 / 11 (64-bit). Standalone C# WinForms app with drag-and-drop analysis, quick Isolation Mode badge, Defender hooks, and installer bundles.</p>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:10px;">
+              <a href="https://github.com/aomerow1-del/underhood-releases/releases/latest/download/UnderhoodInstaller.msi" class="btn btn-primary btn-sm">Download MSI (~24 MB)</a>
+              <a href="https://github.com/aomerow1-del/underhood-releases/releases/latest/download/Underhood-Portable.zip" class="btn btn-sm">Portable ZIP (~36 MB)</a>
+            </div>
+          </article>
+
+          <article class="panel">
+            <h3 class="panel-title">macOS Desktop</h3>
+            <p class="panel-body">macOS 13+ Universal. Native SwiftUI app supporting Apple Virtualization (<code>container</code>), Lima, krunvm, QEMU, Docker Desktop, and OrbStack.</p>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:10px;">
+              <a href="https://github.com/aomerow1-del/underhood-releases/releases/latest/download/Underhood-macOS.zip" class="btn btn-sky btn-sm">Download Underhood-macOS.zip</a>
+            </div>
+          </article>
+
+          <article class="panel">
+            <h3 class="panel-title">IDE Extension &amp; MCP</h3>
+            <p class="panel-body">Works with VS Code, Cursor, and Windsurf via Extensions → <strong>Install from VSIX...</strong>, or run <code>python -m underhood_mcp</code> for AI coding agents.</p>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:10px;">
+              <a href="https://github.com/aomerow1-del/underhood-releases/releases/latest/download/underhood-0.4.0.vsix" class="btn btn-sm">Download VSIX (v0.4.0)</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ── Footer ─────────────────────────────────────────────────────────── -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="flex items-center gap-3">
+        <span style="font-weight:700;color:var(--text);">Underhood</span>
+        <span>Zero-Effort Runner &amp; Isolated Sandbox</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/aomerow1-del/underhood-releases/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/aomerow1-del/underhood-releases" target="_blank" rel="noopener">GitHub</a>
+      </div>
+      <div>© 2026 Underhood. Licensed under the Underhood EULA.</div>
+    </div>
+  </footer>
+
+  <!-- ── Screenshot Lightbox Modal ──────────────────────────────────────── -->
+  <div id="gallery-lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="lightbox-dialog">
+      <div class="lightbox-head">
+        <span id="lightbox-title" style="font-weight:600;font-size:13.5px;color:#f8fafc;">Preview</span>
         <div class="flex items-center gap-2">
-          <div class="w-3 h-3 rounded-full bg-error"></div>
-          <div class="w-3 h-3 rounded-full bg-[#fbbc04]"></div>
-          <div class="w-3 h-3 rounded-full bg-primary"></div>
-          <span class="font-mono text-xs text-on-surface-variant ml-2">underhood_hyperframe_demo.mp4 (1080p 30fps)</span>
-        </div>
-        <div class="flex items-center gap-2 text-xs text-primary font-mono bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/20">
-          <span>Stereo AAC</span>
-          <span>•</span>
-          <span>24s Demo</span>
+          <button type="button" id="lb-prev" class="btn btn-sm" aria-label="Previous screenshot">← Prev</button>
+          <button type="button" id="lb-next" class="btn btn-sm" aria-label="Next screenshot">Next →</button>
+          <button type="button" id="lb-close" class="btn btn-sm" aria-label="Close preview">Close (Esc)</button>
         </div>
       </div>
-      <div class="relative bg-black aspect-video flex items-center justify-center overflow-hidden">
-        <video 
-          id="hyperframes-video-player"
-          controls
-          playsinline
-          loop
-          poster="desktop_preview.png"
-          class="w-full h-full object-contain"
-        >
-          <source src="underhood_hyperframe_demo.mp4" type="video/mp4" />
-          Your browser does not support HTML5 video.
-        </video>
-      </div>
-      <div class="p-4 bg-surface-container-low/70 border-t border-white/8 flex flex-wrap items-center justify-between gap-3 text-xs text-on-surface-variant">
-        <div class="flex flex-wrap items-center gap-3">
-          <span class="flex items-center gap-1.5 text-on-surface"><span class="material-symbols-outlined text-primary text-[16px]">verified</span> Rendered with HyperFrames</span>
-          <span class="hidden sm:inline">•</span>
-          <span class="hidden sm:inline">Deterministic GSAP Timeline</span>
-          <span class="hidden sm:inline">•</span>
-          <span class="hidden sm:inline">WCAG AA Contrast Verified</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <a href="underhood_hyperframe_demo.mp4" download class="text-primary hover:underline flex items-center gap-1 font-medium">
-            <span class="material-symbols-outlined text-[15px]">download</span> Download MP4 (7.4 MB)
-          </a>
-        </div>
+      <div class="lightbox-body">
+        <img id="lightbox-img" src="" alt="" />
       </div>
     </div>
   </div>
-</section>
 
-<!-- ── APP PREVIEWS (TRIPLE PLATFORM) ─────────────────────────────────── -->
-<section class="py-20 px-6 relative z-10 bg-surface-container-low/20 border-y border-white/5" id="preview-apps">
-  <div class="max-w-7xl mx-auto">
-    <div class="text-center mb-14">
-      <div class="inline-flex items-center gap-1.5 bg-secondary/10 border border-secondary/25 rounded-full px-3 py-1 text-xs text-secondary font-medium mb-3">
-        Triple-Platform Architecture
-      </div>
-      <h2 class="font-display font-bold text-4xl text-on-surface mb-3">One Engine. Three Native Experiences.</h2>
-      <p class="text-on-surface-variant text-lg max-w-2xl mx-auto">Impeccable UI/UX refined specifically for Windows, macOS, and IDE extension workflows.</p>
-    </div>
+  <script>
+    (function () {
+      // Mobile navigation drawer
+      const menuBtn = document.getElementById('mobile-menu-btn');
+      const mobileNav = document.getElementById('mobile-nav');
+      if (menuBtn && mobileNav) {
+        menuBtn.addEventListener('click', () => {
+          const open = mobileNav.classList.toggle('open');
+          menuBtn.setAttribute('aria-expanded', String(open));
+        });
+        mobileNav.querySelectorAll('a').forEach(link => {
+          link.addEventListener('click', () => {
+            mobileNav.classList.remove('open');
+            menuBtn.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <!-- Windows Desktop App -->
-      <div class="glass-panel rounded-2xl overflow-hidden neon-card flex flex-col">
-        <div class="p-4 border-b border-white/10 flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
-            <span class="text-xl">🪟</span>
-            <span class="font-semibold text-on-surface text-sm">Windows Client</span>
-          </div>
-          <span class="text-xs bg-primary/10 text-primary border border-primary/20 rounded-full px-2.5 py-0.5 font-medium">C# Fluent UI</span>
-        </div>
-        <div class="bg-black/40 overflow-hidden flex-1 group">
-          <img src="desktop_preview.png" alt="Underhood Windows Desktop Application" class="w-full h-56 object-cover object-top transition-transform duration-300 group-hover:scale-105"/>
-        </div>
-        <div class="p-4 bg-surface-container-low/50 border-t border-white/5 text-xs text-on-surface-variant flex flex-col gap-2">
-          <div class="font-semibold text-on-surface text-sm">Fluent Dark UI & Defender Hook</div>
-          <p class="leading-relaxed">Native WinForms with modern fluent dark theme, Windows Defender API malware guard, and instant Roslyn compilation.</p>
-        </div>
-      </div>
+      // Interactive Scan & Isolation Simulator
+      const sim = { tier: 'microvm', malware: true, secrets: true, offline: false };
+      const badgeEl = document.getElementById('sim-badge');
+      const cmdEl = document.getElementById('sim-cmd');
+      const malEl = document.getElementById('sim-malware-line');
+      const offEl = document.getElementById('sim-offline-line');
+      const secEl = document.getElementById('sim-secret-box');
 
-      <!-- macOS Native App -->
-      <div class="glass-panel rounded-2xl overflow-hidden neon-card flex flex-col">
-        <div class="p-4 border-b border-white/10 flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
-            <span class="text-xl">🍏</span>
-            <span class="font-semibold text-on-surface text-sm">macOS Client</span>
-          </div>
-          <span class="text-xs bg-[#c084fc]/15 text-[#c084fc] border border-[#c084fc]/30 rounded-full px-2.5 py-0.5 font-medium">SwiftUI Native</span>
-        </div>
-        <div class="bg-black/40 overflow-hidden flex-1 group">
-          <img src="macos_preview.png" alt="Underhood macOS Native SwiftUI Application" class="w-full h-56 object-cover object-top transition-transform duration-300 group-hover:scale-105"/>
-        </div>
-        <div class="p-4 bg-surface-container-low/50 border-t border-white/5 text-xs text-on-surface-variant flex flex-col gap-2">
-          <div class="font-semibold text-on-surface text-sm">SwiftUI & SF Symbols</div>
-          <p class="leading-relaxed">Native macOS HIG styling with SF Symbols, system vibrancy, universal binary for Apple Silicon (M1-M4) and Intel Macs.</p>
-        </div>
-      </div>
+      function renderSimulator() {
+        document.querySelectorAll('.seg-btn[data-tier]').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-tier') === sim.tier);
+        });
 
-      <!-- VS Code Extension -->
-      <div class="glass-panel rounded-2xl overflow-hidden neon-card-cyan flex flex-col">
-        <div class="p-4 border-b border-white/10 flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
-            <span class="text-xl">🧩</span>
-            <span class="font-semibold text-on-surface text-sm">VS Code & Cursor</span>
-          </div>
-          <span class="text-xs bg-secondary/10 text-secondary border border-secondary/20 rounded-full px-2.5 py-0.5 font-medium">VSIX Extension</span>
-        </div>
-        <div class="bg-black/40 overflow-hidden flex-1 group">
-          <img src="vscode_preview.png" alt="Underhood VS Code Extension Preview" class="w-full h-56 object-cover object-top transition-transform duration-300 group-hover:scale-105"/>
-        </div>
-        <div class="p-4 bg-surface-container-low/50 border-t border-white/5 text-xs text-on-surface-variant flex flex-col gap-2">
-          <div class="font-semibold text-on-surface text-sm">Webview & Theme Sync</div>
-          <p class="leading-relaxed">Full theme token synchronization, keyboard shortcut (Ctrl+Shift+U), and seamless compatibility with VS Code, Cursor, and Windsurf.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
+        const netFlag = sim.offline ? ' --network=none' : '';
+        if (sim.tier === 'none') {
+          badgeEl.textContent = 'Workspace · .underhood_libs' + (sim.offline ? ' · Offline' : '');
+          badgeEl.className = 'tag';
+          cmdEl.textContent = '$ ' + (sim.offline ? 'UNDERHOOD_OFFLINE=1 ' : '') + 'python3 engine/runner.py ./main.py --sandbox=none';
+          offEl.innerHTML = '<span class="' + (sim.offline ? 'term-warn' : 'term-muted') + '">Network policy: ' + (sim.offline ? 'Offline cache-only mode (external installs skipped)' : 'Host network (HTTPS-only downloads)') + '</span>';
+        } else if (sim.tier === 'docker') {
+          badgeEl.textContent = 'Docker OCI Container' + (sim.offline ? ' · Offline' : '');
+          badgeEl.className = 'tag sky';
+          cmdEl.textContent = '$ docker run --rm --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=256 --memory=1g --cpus=2' + netFlag + ' -v workspace:/workspace python:3.11-slim python3 main.py';
+          offEl.innerHTML = '<span class="' + (sim.offline ? 'term-warn' : 'term-muted') + '">Container network: ' + (sim.offline ? '--network=none (air-gapped)' : 'bridge (isolated from host loopback)') + '</span>';
+        } else {
+          badgeEl.textContent = 'MicroVM · Dedicated Kernel' + (sim.offline ? ' · Offline' : '');
+          badgeEl.className = 'tag emerald';
+          cmdEl.textContent = '$ firecracker / kata / wsl2 --memory=1g --cpus=2' + (sim.offline ? ' -nic none' : '') + ' -- python3 ./main.py';
+          offEl.innerHTML = '<span class="' + (sim.offline ? 'term-warn' : 'term-emerald') + '">Guest hypervisor network: ' + (sim.offline ? 'disabled (-nic none / offline air-gap)' : 'isolated VM interface with dedicated Linux kernel') + '</span>';
+        }
 
-<!-- ── FEATURE SCREENSHOT GALLERY ─────────────────────────────────────── -->
-<section class="py-20 px-6 relative z-10" id="gallery">
-  <div class="max-w-7xl mx-auto">
-    <div class="text-center mb-14">
-      <div class="inline-flex items-center gap-1.5 bg-primary/10 border border-primary/25 rounded-full px-3 py-1 text-xs text-primary font-medium mb-3">
-        In-Depth Capabilities
-      </div>
-      <h2 class="font-display font-bold text-4xl text-on-surface mb-3">Feature Gallery</h2>
-      <p class="text-on-surface-variant text-lg max-w-2xl mx-auto">Explore the deep diagnostic tools, multi-runtime execution engines, and local sandbox management.</p>
-    </div>
+        malEl.innerHTML = sim.malware
+          ? '<span class="term-ok">✓ Malware scan clear — SHA-256 hash lookup clean (0 threats)</span>'
+          : '<span class="term-muted">○ Malware hash scan bypassed by config</span>';
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <!-- 1. Python Auto-Install -->
-      <div class="glass-panel rounded-2xl overflow-hidden neon-card flex flex-col">
-        <div class="p-3.5 border-b border-white/10 flex items-center justify-between bg-surface-container/40">
-          <span class="font-semibold text-on-surface text-xs flex items-center gap-1.5"><span class="text-primary">🐍</span> Python 3.12 Auto-Install</span>
-          <span class="text-[10px] font-mono text-primary bg-primary/10 px-2 py-0.5 rounded">.underhood_libs</span>
-        </div>
-        <img src="preview_python_run.png" alt="Python Auto-Install Run" class="w-full h-48 object-cover object-top hover:opacity-95 transition-opacity"/>
-        <div class="p-4 bg-surface-container-low/40 text-xs text-on-surface-variant flex-1">
-          Detects missing requirements like <code>fastv</code>, resolves PyPI packages, installs to isolated sandbox, and passes pre-flight malware scan.
-        </div>
-      </div>
+        if (sim.secrets) {
+          secEl.className = 'leak-alert';
+          secEl.innerHTML = '<div style="font-weight:700;color:var(--red);margin-bottom:4px;">HIGH SEVERITY — CREDENTIAL LEAK DETECTED (REDACTED)</div>' +
+            '<div class="term-muted">File: <code>scenes/Main.tscn</code> · Line 16 · Preview: <code>AWS_SECRET_KEY = "AKIA****************"</code></div>';
+        } else {
+          secEl.className = 'leak-alert clean';
+          secEl.innerHTML = '<div style="font-weight:700;color:var(--emerald);margin-bottom:4px;">SECRETS AUDIT PAUSED</div>' +
+            '<div class="term-muted">Enable Secrets &amp; Leaks Audit to redact accidental credentials before execution.</div>';
+        }
+      }
 
-      <!-- 2. TypeScript / Bun Runner -->
-      <div class="glass-panel rounded-2xl overflow-hidden neon-card-cyan flex flex-col">
-        <div class="p-3.5 border-b border-white/10 flex items-center justify-between bg-surface-container/40">
-          <span class="font-semibold text-on-surface text-xs flex items-center gap-1.5"><span class="text-secondary">⚡</span> TypeScript & Bun Engine</span>
-          <span class="text-[10px] font-mono text-secondary bg-secondary/10 px-2 py-0.5 rounded">Zero-Config</span>
-        </div>
-        <img src="preview_bun_run.png" alt="TypeScript and Bun Execution" class="w-full h-48 object-cover object-top hover:opacity-95 transition-opacity"/>
-        <div class="p-4 bg-surface-container-low/40 text-xs text-on-surface-variant flex-1">
-          High-performance TypeScript execution powered by Bun. Zero manual compilation or node_modules headaches.
-        </div>
-      </div>
+      document.querySelectorAll('.seg-btn[data-tier]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sim.tier = btn.getAttribute('data-tier') || 'microvm';
+          renderSimulator();
+        });
+      });
 
-      <!-- 3. Rust Cargo Runner -->
-      <div class="glass-panel rounded-2xl overflow-hidden neon-card flex flex-col">
-        <div class="p-3.5 border-b border-white/10 flex items-center justify-between bg-surface-container/40">
-          <span class="font-semibold text-on-surface text-xs flex items-center gap-1.5"><span class="text-[#f59e0b]">🦀</span> Rust Cargo Toolchain</span>
-          <span class="text-[10px] font-mono text-[#f59e0b] bg-[#f59e0b]/10 px-2 py-0.5 rounded">Native Build</span>
-        </div>
-        <img src="preview_rust_toolchain.png" alt="Rust Cargo Toolchain" class="w-full h-48 object-cover object-top hover:opacity-95 transition-opacity"/>
-        <div class="p-4 bg-surface-container-low/40 text-xs text-on-surface-variant flex-1">
-          Detects Cargo.toml workspaces, builds with native compiler discovery, and captures compile-time warnings and diagnostics.
-        </div>
-      </div>
+      function bindSwitch(id, key) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('click', () => {
+          sim[key] = !sim[key];
+          el.setAttribute('aria-checked', String(sim[key]));
+          renderSimulator();
+        });
+      }
+      bindSwitch('sw-malware', 'malware');
+      bindSwitch('sw-secrets', 'secrets');
+      bindSwitch('sw-offline', 'offline');
+      renderSimulator();
 
-      <!-- 4. Downloads & Local Cache -->
-      <div class="glass-panel rounded-2xl overflow-hidden neon-card flex flex-col">
-        <div class="p-3.5 border-b border-white/10 flex items-center justify-between bg-surface-container/40">
-          <span class="font-semibold text-on-surface text-xs flex items-center gap-1.5"><span class="text-primary">💾</span> Cache & Downloads Manager</span>
-          <span class="text-[10px] font-mono text-primary bg-primary/10 px-2 py-0.5 rounded">Reclaim Disk</span>
-        </div>
-        <img src="preview_cache_manager.png" alt="Downloads & Cache Manager" class="w-full h-48 object-cover object-top hover:opacity-95 transition-opacity"/>
-        <div class="p-4 bg-surface-container-low/40 text-xs text-on-surface-variant flex-1">
-          Shows all downloaded runtimes and sandboxed package folders across repos. Reclaim gigabytes of disk space with one click.
-        </div>
-      </div>
+      // Screenshot Gallery Lightbox
+      const triggers = Array.from(document.querySelectorAll('.lightbox-trigger'));
+      const lightbox = document.getElementById('gallery-lightbox');
+      const lbImg = document.getElementById('lightbox-img');
+      const lbTitle = document.getElementById('lightbox-title');
+      let lbIndex = 0;
 
-      <!-- 5. Audit Trail & History -->
-      <div class="glass-panel rounded-2xl overflow-hidden neon-card-cyan flex flex-col">
-        <div class="p-3.5 border-b border-white/10 flex items-center justify-between bg-surface-container/40">
-          <span class="font-semibold text-on-surface text-xs flex items-center gap-1.5"><span class="text-secondary">📜</span> Execution Audit History</span>
-          <span class="text-[10px] font-mono text-secondary bg-secondary/10 px-2 py-0.5 rounded">Telemetry</span>
-        </div>
-        <img src="preview_history.png" alt="Audit History Log" class="w-full h-48 object-cover object-top hover:opacity-95 transition-opacity"/>
-        <div class="p-4 bg-surface-container-low/40 text-xs text-on-surface-variant flex-1">
-          Full execution history with exit codes, memory consumption, timestamped logs, and security clearance reports.
-        </div>
-      </div>
+      function openLightbox(idx) {
+        if (!triggers.length || !lightbox || !lbImg || !lbTitle) return;
+        lbIndex = (idx + triggers.length) % triggers.length;
+        const t = triggers[lbIndex];
+        lbImg.src = t.getAttribute('data-src') || '';
+        lbImg.alt = t.getAttribute('data-title') || 'Underhood Screenshot';
+        lbTitle.textContent = (lbIndex + 1) + ' / ' + triggers.length + ' · ' + (t.getAttribute('data-title') || 'Preview');
+        lightbox.classList.remove('hidden');
+        document.getElementById('lb-close').focus();
+      }
 
-      <!-- 6. Sandbox & Security Settings -->
-      <div class="glass-panel rounded-2xl overflow-hidden neon-card flex flex-col">
-        <div class="p-3.5 border-b border-white/10 flex items-center justify-between bg-surface-container/40">
-          <span class="font-semibold text-on-surface text-xs flex items-center gap-1.5"><span class="text-error">🛡️</span> Security & Defender Config</span>
-          <span class="text-[10px] font-mono text-error bg-error/10 px-2 py-0.5 rounded">Zero-Trust</span>
-        </div>
-        <img src="preview_settings.png" alt="Sandbox and Security Settings" class="w-full h-48 object-cover object-top hover:opacity-95 transition-opacity"/>
-        <div class="p-4 bg-surface-container-low/40 text-xs text-on-surface-variant flex-1">
-          Granular controls for Windows Defender scanning, API credential leak detection, Docker sandboxing, and execution timeouts.
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
+      function closeLightbox() {
+        if (!lightbox) return;
+        lightbox.classList.add('hidden');
+      }
 
-<!-- ── FEATURES ──────────────────────────────────────────────────────── -->
-<section class="py-20 px-6 relative z-10" id="features">
-  <div class="max-w-7xl mx-auto">
-    <div class="text-center mb-14 stagger-1">
-      <h2 class="font-display font-bold text-4xl text-on-surface mb-3">Deep Technical Capabilities</h2>
-      <p class="text-on-surface-variant text-lg">Everything you need to run untrusted code safely.</p>
-    </div>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <div class="glass-panel p-6 rounded-2xl neon-card stagger-2">
-        <div class="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20 mb-4">
-          <span class="material-symbols-outlined text-primary text-[22px]">shield</span>
-        </div>
-        <h3 class="font-display font-semibold text-xl text-on-surface mb-2">Malware Scanning</h3>
-        <p class="text-on-surface-variant text-sm leading-relaxed">Deep scans integrated directly with Windows Defender APIs. Blocks malicious execution before code ever reaches your host system.</p>
-      </div>
-      <div class="glass-panel p-6 rounded-2xl neon-card-cyan stagger-3">
-        <div class="w-11 h-11 rounded-xl bg-secondary/10 flex items-center justify-center border border-secondary/20 mb-4">
-          <span class="material-symbols-outlined text-secondary text-[22px]">key</span>
-        </div>
-        <h3 class="font-display font-semibold text-xl text-on-surface mb-2">Secrets Auditing</h3>
-        <p class="text-on-surface-variant text-sm leading-relaxed">Real-time static analysis to find leaked API keys, credentials, and sensitive config data embedded in untrusted scripts.</p>
-      </div>
-      <div class="glass-panel p-6 rounded-2xl neon-card-cyan stagger-4">
-        <div class="w-11 h-11 rounded-xl bg-secondary/10 flex items-center justify-center border border-secondary/20 mb-4">
-          <span class="material-symbols-outlined text-secondary text-[22px]">inventory_2</span>
-        </div>
-        <h3 class="font-display font-semibold text-xl text-on-surface mb-2">Auto Dependency Resolution</h3>
-        <p class="text-on-surface-variant text-sm leading-relaxed">Say goodbye to <code class="bg-black/40 px-1 py-0.5 rounded text-error text-xs">ModuleNotFoundError</code>. Underhood parses imports and auto-installs requirements in an isolated virtual environment.</p>
-      </div>
-      <div class="glass-panel p-6 rounded-2xl neon-card stagger-1">
-        <div class="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20 mb-4">
-          <span class="material-symbols-outlined text-primary text-[22px]">deployed_code</span>
-        </div>
-        <h3 class="font-display font-semibold text-xl text-on-surface mb-2">Docker Sandbox Option</h3>
-        <p class="text-on-surface-variant text-sm leading-relaxed">Spin up ephemeral containers for highly untrusted code payloads — fully isolated from your base OS.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ── TOKEN SAVINGS ─────────────────────────────────────────────────── -->
-<section class="py-20 px-6 relative z-10 bg-surface-container-low/20 border-y border-white/5" id="token-savings">
-  <div class="max-w-7xl mx-auto">
-    <div class="text-center mb-14">
-      <h2 class="font-display font-bold text-4xl text-on-surface mb-3">Save AI Tokens — <span class="text-gradient">Automatically</span></h2>
-      <p class="text-on-surface-variant text-lg max-w-2xl mx-auto">Every missing dependency round-trip costs thousands of context tokens. Underhood collapses the entire loop into one shot.</p>
-    </div>
-
-    <div class="flex flex-col lg:flex-row gap-5 mb-8">
-      <!-- WITHOUT -->
-      <div class="flex-1 glass-panel rounded-2xl overflow-hidden border border-error/25 relative">
-        <div class="absolute inset-0 bg-error/4 pointer-events-none"></div>
-        <div class="bg-surface-container-highest/80 px-4 py-3 border-b border-error/25 flex justify-between items-center relative z-10">
-          <span class="text-sm font-bold text-error flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]">cancel</span>Without Underhood</span>
-          <span class="text-xs text-error/70 font-mono">~28,000 tokens</span>
-        </div>
-        <div class="p-4 font-mono text-xs flex flex-col gap-2.5 relative z-10">
-          <div class="bg-surface/60 p-2.5 rounded-lg border border-white/6 chat-bubble" style="--d:0ms"><span class="text-secondary">User:</span> "Run this ML script for me."</div>
-          <div class="bg-surface-container/60 p-2.5 rounded-lg border border-white/6 chat-bubble" style="--d:200ms"><span class="text-primary">AI:</span> "Install: <span class="text-secondary">pip install numpy torch scikit-learn</span>"</div>
-          <div class="bg-error/10 p-2.5 rounded-lg border border-error/25 chat-bubble" style="--d:400ms"><span class="font-bold text-error">Error:</span> ModuleNotFoundError: 'pandas'</div>
-          <div class="bg-surface/60 p-2.5 rounded-lg border border-white/6 chat-bubble" style="--d:600ms"><span class="text-secondary">User:</span> "I got a pandas error..."</div>
-          <div class="bg-surface-container/60 p-2.5 rounded-lg border border-white/6 chat-bubble" style="--d:800ms"><span class="text-primary">AI:</span> "Also run: <span class="text-secondary">pip install pandas matplotlib</span>"</div>
-          <div class="bg-error/10 p-2.5 rounded-lg border border-error/25 chat-bubble" style="--d:1000ms"><span class="font-bold text-error">Error:</span> RuntimeError: CUDA not available</div>
-          <div class="text-center text-xs opacity-40 italic chat-bubble" style="--d:1100ms">... 3 more turns ...</div>
-          <div class="bg-error/15 p-2.5 rounded-lg border border-error/30 text-error font-bold chat-bubble" style="--d:1200ms">⚠ 7 round-trips · ~28,000 tokens consumed</div>
-        </div>
-      </div>
-
-      <!-- VS divider -->
-      <div class="flex lg:flex-col items-center justify-center gap-3 py-4">
-        <div class="flex-1 h-px lg:w-px lg:h-full bg-white/8"></div>
-        <div class="bg-surface-container border border-white/15 text-on-surface-variant text-xs font-bold px-2 py-1 rounded-lg">VS</div>
-        <div class="flex-1 h-px lg:w-px lg:h-full bg-white/8"></div>
-      </div>
-
-      <!-- WITH -->
-      <div class="flex-1 glass-panel rounded-2xl overflow-hidden border border-primary/30 relative shadow-xl">
-        <div class="absolute inset-0 bg-primary/4 pointer-events-none"></div>
-        <div class="bg-surface-container-highest/80 px-4 py-3 border-b border-primary/30 flex justify-between items-center relative z-10">
-          <span class="text-sm font-bold text-primary flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]">check_circle</span>With Underhood</span>
-          <span class="text-xs text-primary/70 font-mono">~1,500 tokens</span>
-        </div>
-        <div class="p-4 font-mono text-xs flex flex-col gap-2.5 relative z-10">
-          <div class="bg-surface/60 p-2.5 rounded-lg border border-white/6 chat-bubble" style="--d:0ms"><span class="text-secondary">User:</span> "Run this ML script for me."</div>
-          <div class="bg-surface-container/60 p-2.5 rounded-lg border border-white/6 chat-bubble" style="--d:200ms"><span class="text-primary">AI:</span> "Sure, just press Ctrl+Shift+U and Underhood handles everything."</div>
-          <div class="terminal-bg p-3 rounded-lg border border-primary/20 chat-bubble" style="--d:400ms">
-            <div class="text-secondary mb-1">&gt;&gt; Detecting runtime... <span class="text-primary">Python 3.11 ✓</span></div>
-            <div class="text-secondary mb-1">&gt;&gt; Scanning imports...</div>
-            <div class="text-[#fbbc04] mb-1">→ Installing: numpy, torch, scikit-learn, pandas, matplotlib</div>
-            <div class="text-primary mb-1">✓ All dependencies resolved in sandbox</div>
-            <div class="text-primary">✓ Script executed successfully</div>
-          </div>
-          <div class="bg-surface-container/60 p-2.5 rounded-lg border border-white/6 chat-bubble" style="--d:650ms"><span class="text-primary">AI:</span> "Done. Here is your output."</div>
-          <div class="bg-primary/12 p-2.5 rounded-lg border border-primary/30 text-primary font-bold chat-bubble" style="--d:750ms">✅ 1 round-trip · ~1,500 tokens consumed</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Stats bar -->
-    <div class="glass-panel-heavy rounded-2xl p-6 flex flex-wrap justify-around items-center border border-primary/20 shadow-inner">
-      <div class="text-center px-4">
-        <div class="font-display font-bold text-5xl text-gradient leading-none mb-1">95%</div>
-        <div class="text-sm text-on-surface-variant">fewer tokens per run</div>
-      </div>
-      <div class="w-px h-12 bg-white/10 hidden md:block"></div>
-      <div class="text-center px-4">
-        <div class="font-display font-bold text-5xl text-gradient leading-none mb-1">1×</div>
-        <div class="text-sm text-on-surface-variant">round-trip instead of 7+</div>
-      </div>
-      <div class="w-px h-12 bg-white/10 hidden md:block"></div>
-      <div class="text-center px-4">
-        <div class="font-display font-bold text-5xl text-gradient leading-none mb-1">0</div>
-        <div class="text-sm text-on-surface-variant">manual pip/npm installs</div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ── HOW IT WORKS ───────────────────────────────────────────────────── -->
-<section class="py-20 px-6 relative z-10" id="how-it-works">
-  <div class="max-w-3xl mx-auto">
-    <div class="text-center mb-14">
-      <h2 class="font-display font-bold text-4xl text-on-surface mb-3">How It Works</h2>
-      <p class="text-on-surface-variant text-lg">A 3-step zero-effort security workflow.</p>
-    </div>
-
-    <div class="flex flex-col gap-0">
-      <!-- Step 1 -->
-      <div class="flex gap-6">
-        <div class="flex flex-col items-center">
-          <div class="w-10 h-10 rounded-full bg-primary/15 border-2 border-primary flex items-center justify-center font-display font-bold text-primary text-sm step-dot-active">1</div>
-          <div class="timeline-line flex-1 mt-2 mb-2 w-0.5"></div>
-        </div>
-        <div class="pb-10 pt-1">
-          <div class="inline-flex items-center gap-1.5 bg-primary/10 border border-primary/25 rounded-full px-3 py-1 text-xs text-primary font-medium mb-3">🚀 Fast Setup</div>
-          <h3 class="font-display font-semibold text-xl text-on-surface mb-2">Choose Your Interface</h3>
-          <p class="text-on-surface-variant text-sm leading-relaxed">Install the MSI Desktop App or the VSIX extension for VS Code, Cursor, or Windsurf. No configuration needed.</p>
-        </div>
-      </div>
-      <!-- Step 2 -->
-      <div class="flex gap-6">
-        <div class="flex flex-col items-center">
-          <div class="w-10 h-10 rounded-full bg-secondary/15 border-2 border-secondary flex items-center justify-center font-display font-bold text-secondary text-sm">2</div>
-          <div class="timeline-line flex-1 mt-2 mb-2 w-0.5"></div>
-        </div>
-        <div class="pb-10 pt-1">
-          <div class="inline-flex items-center gap-1.5 bg-secondary/10 border border-secondary/25 rounded-full px-3 py-1 text-xs text-secondary font-medium mb-3">🔐 Zero Trust</div>
-          <h3 class="font-display font-semibold text-xl text-on-surface mb-2">Configure Scan Toggles</h3>
-          <p class="text-on-surface-variant text-sm leading-relaxed">Enable or disable Malware Scan, Secrets & Leaks audit, and Isolated Sandbox with a single click — per project.</p>
-        </div>
-      </div>
-      <!-- Step 3 -->
-      <div class="flex gap-6">
-        <div class="flex flex-col items-center">
-          <div class="w-10 h-10 rounded-full bg-primary/15 border-2 border-primary flex items-center justify-center font-display font-bold text-primary text-sm">3</div>
-        </div>
-        <div class="pt-1">
-          <div class="inline-flex items-center gap-1.5 bg-primary/10 border border-primary/25 rounded-full px-3 py-1 text-xs text-primary font-medium mb-3">⚡ Auto Diagnostics</div>
-          <h3 class="font-display font-semibold text-xl text-on-surface mb-2">Scan & Self-Repair</h3>
-          <p class="text-on-surface-variant text-sm leading-relaxed">Press <kbd class="bg-surface-container px-1.5 py-0.5 rounded text-xs border border-white/15">Ctrl+Shift+U</kbd> or click ▶. Underhood scans, installs all missing packages, and executes your code — no babysitting required.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ── INSTALL ────────────────────────────────────────────────────────── -->
-<section class="py-20 px-6 relative z-10 bg-surface-container-low/20 border-t border-white/5" id="install">
-  <div class="max-w-6xl mx-auto">
-    <div class="text-center mb-14">
-      <h2 class="font-display font-bold text-4xl text-on-surface mb-3">Get Started with v0.3.0</h2>
-      <p class="text-on-surface-variant text-lg">Cross-platform releases for Windows, macOS, and IDEs. Zero setup headaches.</p>
-    </div>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <!-- Windows Desktop App -->
-      <div class="glass-panel p-6 rounded-2xl neon-card flex flex-col gap-4">
-        <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-xl bg-primary/10 border border-primary/25 flex items-center justify-center">
-            <span class="material-symbols-outlined text-primary text-[24px]">desktop_windows</span>
-          </div>
-          <div>
-            <div class="font-display font-semibold text-lg text-on-surface">Windows App</div>
-            <div class="text-xs text-on-surface-variant">Windows 10 / 11 (64-bit)</div>
-          </div>
-        </div>
-        <p class="text-on-surface-variant text-xs leading-relaxed">Full standalone WinForms application with drag-and-drop workspace analysis, log viewer, and background execution controller.</p>
-        <div class="flex flex-col gap-2 mt-auto">
-          <a href="https://github.com/aomerow1-del/underhood-releases/releases/latest/download/UnderhoodInstaller.msi" class="btn-primary px-4 py-2.5 rounded-xl text-xs font-semibold text-center flex items-center justify-center gap-1.5">
-            <span class="material-symbols-outlined text-[16px]" style="font-variation-settings:'FILL' 1">download</span> MSI Installer (~24 MB)
-          </a>
-          <a href="https://github.com/aomerow1-del/underhood-releases/releases/latest/download/Underhood-Portable.zip" class="btn-ghost px-4 py-2.5 rounded-xl text-xs font-medium text-center flex items-center justify-center gap-1.5">
-            <span class="material-symbols-outlined text-[16px]">folder_zip</span> Portable ZIP (~36 MB)
-          </a>
-        </div>
-      </div>
-
-      <!-- macOS App -->
-      <div class="glass-panel p-6 rounded-2xl neon-card-cyan flex flex-col gap-4">
-        <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-xl bg-secondary/10 border border-secondary/25 flex items-center justify-center">
-            <span class="material-symbols-outlined text-secondary text-[24px]">laptop_mac</span>
-          </div>
-          <div>
-            <div class="font-display font-semibold text-lg text-on-surface">macOS App</div>
-            <div class="text-xs text-on-surface-variant">macOS 12+ Universal</div>
-          </div>
-        </div>
-        <p class="text-on-surface-variant text-xs leading-relaxed">Native SwiftUI application built for Apple Silicon (M1/M2/M3/M4) and Intel Macs with embedded Python sidecar runner.</p>
-        <div class="flex flex-col gap-2 mt-auto">
-          <a href="https://github.com/aomerow1-del/underhood-releases/releases/latest/download/Underhood-macOS.zip" class="btn-ghost px-4 py-2.5 rounded-xl text-xs font-semibold text-center flex items-center justify-center gap-1.5 border-secondary/40 text-secondary hover:border-secondary">
-            <span class="material-symbols-outlined text-[16px]">download</span> Underhood-macOS.zip (~9 MB)
-          </a>
-        </div>
-      </div>
-
-      <!-- IDE Extension -->
-      <div class="glass-panel p-6 rounded-2xl neon-card flex flex-col gap-4">
-        <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-xl bg-primary/10 border border-primary/25 flex items-center justify-center">
-            <span class="material-symbols-outlined text-primary text-[24px]">extension</span>
-          </div>
-          <div>
-            <div class="font-display font-semibold text-lg text-on-surface">IDE Extension</div>
-            <div class="text-xs text-on-surface-variant">VS Code · Cursor · Windsurf</div>
-          </div>
-        </div>
-        <p class="text-on-surface-variant text-xs leading-relaxed">Run and audit scripts inline inside your editor. Install via <strong class="text-on-surface">Extensions → Install from VSIX...</strong>.</p>
-        <div class="flex flex-col gap-2 mt-auto">
-          <a href="https://github.com/aomerow1-del/underhood-releases/releases/latest/download/underhood-0.3.0.vsix" class="btn-ghost px-4 py-2.5 rounded-xl text-xs font-semibold text-center flex items-center justify-center gap-1.5 border-primary/40 text-primary hover:border-primary">
-            <span class="material-symbols-outlined text-[16px]">extension</span> Download VSIX (v0.3.0)
-          </a>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ── FOOTER ────────────────────────────────────────────────────────── -->
-<footer class="py-10 px-6 bg-surface-container-lowest border-t border-outline-variant">
-  <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-5">
-    <div class="flex items-center gap-2">
-      <span class="text-lg">🛡️</span>
-      <span class="font-display font-bold text-on-surface">Underhood</span>
-    </div>
-    <div class="flex flex-wrap items-center justify-center gap-5 text-sm text-on-surface-variant">
-      <a href="https://github.com/aomerow1-del/underhood-releases/releases" target="_blank" class="hover:text-primary transition-colors">Releases</a>
-      <a href="https://github.com/aomerow1-del/underhood-releases" target="_blank" class="hover:text-primary transition-colors">GitHub</a>
-    </div>
-    <div class="text-xs text-on-surface-variant opacity-60 text-center">
-      © 2026 Underhood. All rights reserved. Licensed under the Underhood EULA.
-    </div>
-  </div>
-</footer>
-
+      triggers.forEach((btn, idx) => {
+        btn.addEventListener('click', () => openLightbox(idx));
+      });
+      document.getElementById('lb-prev').addEventListener('click', () => openLightbox(lbIndex - 1));
+      document.getElementById('lb-next').addEventListener('click', () => openLightbox(lbIndex + 1));
+      document.getElementById('lb-close').addEventListener('click', closeLightbox);
+      lightbox.addEventListener('click', e => { if (e.target === lightbox) closeLightbox(); });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          closeLightbox();
+          if (mobileNav && mobileNav.classList.contains('open')) {
+            mobileNav.classList.remove('open');
+            menuBtn.setAttribute('aria-expanded', 'false');
+          }
+        } else if (!lightbox.classList.contains('hidden')) {
+          if (e.key === 'ArrowLeft') openLightbox(lbIndex - 1);
+          if (e.key === 'ArrowRight') openLightbox(lbIndex + 1);
+        }
+      });
+    })();
+  </script>
 </body>
 </html>

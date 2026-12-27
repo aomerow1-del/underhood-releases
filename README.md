@@ -1,174 +1,169 @@
-# Underhood — Zero-Effort Project Runner & Environment Analyzer
+# Underhood — Zero-Effort Project Runner, Environment Analyzer & Isolated Sandbox
 
-Underhood is a sophisticated local analyzer and runner built for developers, vibe-coders, and AI agents. It automatically detects project types, audits local environment toolchains, highlights missing SDKs with 1-click terminal install commands (or manual download fallbacks), and executes runtimes with a self-repairing loop that catches missing dependencies and auto-installs them on the fly.
+Underhood is a cross-platform project analyzer, self-repairing runtime executor, and pluggable isolation sandbox built for developers, vibe-coders, and AI coding agents. It automatically detects project types (16+ layouts, including zero-manifest standalone script folders), audits local toolchains with 1-click install commands, scans for secrets and malware, and executes code across **10+ runtimes** inside your choice of **Workspace**, **Docker**, or **MicroVM** isolation.
 
 > [!NOTE]
 > **Proprietary Software Notice:** Underhood is proprietary, closed-source software. This repository hosts our issue tracker, user documentation, and release installers. Compilations and source code are kept private.
 
 ---
 
-## 🗺️ Interactive System Architecture
+## Quick Start
 
-To understand the core design, visual workflows, and safety routines of Project Underhood, we have created an interactive blueprint dashboard. Open it directly in your web browser:
-👉 **[underhood_architecture.html](underhood_architecture.html)**
+### 1. CLI & Engine (Windows / macOS / Linux)
+```bash
+# Analyze and run a project or standalone script (Workspace isolation)
+python3 engine/runner.py /path/to/project
 
----
+# Run inside a hardened ephemeral Docker container
+python3 engine/runner.py /path/to/project --sandbox=docker
+# (Legacy alias also supported: UNDERHOOD_SANDBOX=1 python3 engine/runner.py /path/to/project)
 
-## 🚀 Key Features
+# Run inside a hardware-virtualized MicroVM (auto-selects best host hypervisor)
+python3 engine/runner.py /path/to/project --sandbox=microvm
 
-* **Universal Layout Detection (16+ Types):** Recognizes project types, project name, and version from manifest files. Supports nested layout structures up to depth 1 (e.g. game projects nested inside subdirectory repositories).
-* **Local Tool Audit Grid:** Rapidly verifies presence and version of compilers, runtimes, package managers, and SDKs (Node, Python, Java JDK, Android SDK, Gradle, Rust, Unity, Godot, Go, CMake, and more).
-* **Dynamic Package Manager Fallbacks:** If a required tool is missing, Underhood intelligently generates installation commands by checking for `winget`, and gracefully falls back to `choco` or `scoop`. If no package managers exist, it provides official manual download links.
-* **Self-Repairing Execution Loop:** Executes Python, Node.js, and Lua scripts. If it encounters a missing dependency (e.g., `ModuleNotFoundError` or `Cannot find module`), it traps the error, resolves the package name, installs it locally via `pip/npm/luarocks`, and retries execution.
-* **VirusTotal & Secrets Scanning:** Automatically checks compiled executables/scripts against the VirusTotal database (hash-only) before execution, and runs a secrets scanning pass to detect accidental API key leaks.
-* **Triple Interface Architecture:** Use it as a drop-zone **C# WinForms Desktop Application**, a fully integrated **VS Code Extension**, or a native **MCP Server** for AI coding assistants.
+# Run in air-gapped Offline Mode inside a MicroVM
+UNDERHOOD_OFFLINE=1 python3 engine/runner.py /path/to/project --sandbox=microvm
 
----
+# Check which Docker & MicroVM backends are available on your machine
+python3 engine/runner.py --check-sandbox
 
-## 💻 The Three Interfaces
+# Export auto-installed sandbox dependencies to a project manifest or clean caches
+python3 engine/runner.py /path/to/project --export-manifest
+python3 engine/runner.py /path/to/project --clean-sandbox
+```
 
-### 1. VS Code Extension
-The Underhood VS Code extension brings the power of the engine directly into your editor's sidebar.
-- **Drag-and-Drop:** Simply drag any folder from your OS or VS Code Explorer directly into the Underhood sidebar to instantly analyze the project requirements.
-- **Rich Missing Tools UI:** Parses structured JSON output from the engine and generates a beautiful, actionable UI for missing SDKs.
-- **1-Click Installs:** Missing a tool? Click the "Run Install Command in Terminal" button to automatically open a VS Code terminal and paste the exact `winget`/`choco`/`scoop` command required to install it.
+### 2. Desktop Apps (Windows & macOS)
+* **Windows (C# WinForms):** Download `UnderhoodInstaller.msi`, `UnderhoodInstaller.exe`, or `Underhood-Portable.zip` from GitHub Releases. Drag and drop any project folder or script onto the drop zone, or click the quick **Isolation Mode** pill on the main screen to switch between **Workspace**, **Docker**, and **MicroVM** (with Hyper-V WSL2 / QEMU hypervisor selection in **Settings**).
+* **macOS (Native SwiftUI):** Build or install `Underhood.app`. Use the segmented **Workspace / Docker / MicroVM** toolbar picker, select a MicroVM provider (`Auto`, `Apple container`, `Lima`, `krunvm`, or `QEMU`) in Settings, drag-and-drop any project or file, and monitor live pipeline steps, dependency chips, malware/secrets badges, and 1-click install commands.
 
-### 2. MCP Server (Model Context Protocol)
-Underhood includes a built-in MCP server, allowing AI coding assistants like **Claude Desktop**, **Cursor**, **Windsurf**, and **Devin** to natively invoke Underhood as a tool.
-- **Zero-Config Agent Troubleshooting:** Agents can invoke the `analyze_project` tool to understand exactly what a repository is, what tools it requires, and what is missing on your local machine, allowing them to fix environment errors autonomously without guessing.
+### 3. VS Code Extension
+1. Install `underhood-0.4.0.vsix` via **Extensions (`Ctrl+Shift+X` / `Cmd+Shift+X`) → `...` → Install from VSIX...**.
+2. Open the **Underhood** Activity Bar sidebar to pick your isolation mode (**Workspace**, **🐳 Docker**, or **⚡ MicroVM**), MicroVM hypervisor, and **Offline Mode** toggle.
+3. Open any supported source file and press **`Ctrl+Shift+U`** (or click **▶ Run This File** / **▶ Run Project Folder**).
+4. Inspect live step progress, Sandbox Isolation badge, Dependency Chips, Secrets/Malware alerts, Re-run, Copy Logs, Clean Sandbox, and Export Dependencies right in the Webview panel.
 
-### 3. C# WinForms Desktop GUI
-A standalone, lightweight C# desktop application where you can drag-and-drop project folders. It visualizes the execution pipeline, showing exactly which dependencies were auto-installed in the local `.underhood_libs` directory before running your code.
-
----
-
-## 📥 Download & Installation
-
-Underhood is distributed as pre-compiled installers and extensions. To download and install the software, please refer to the **[Releases](https://github.com/aomerow1-del/underhood-releases/releases)** page on GitHub:
-
-### 1. Standalone Windows Desktop Application
-* Navigate to the latest release on our GitHub Releases page.
-* Download the appropriate installer or bundle:
-  * **MSI Installer**: `UnderhoodInstaller.msi`
-  * **Portable Zip**: `Underhood-Portable.zip`
-* Run the installer file to complete the setup or extract the portable ZIP.
-
-### 2. Standalone macOS Application
-* Download `Underhood-macOS.zip` from GitHub Releases.
-* Unzip and drag `Underhood.app` into your `Applications/` folder.
-
-### 3. VS Code / Cursor / Windsurf Extension
-* Download the packaged extension file (`underhood-0.3.0.vsix`) from the latest release page.
-* Open VS Code, open the Extensions side panel (`Ctrl+Shift+X` or `Cmd+Shift+X`).
-* Click the menu icon (`...`) in the top-right corner of the Extensions view and select **Install from VSIX...**.
-* Select `underhood-0.3.0.vsix` to install it directly.
+### 4. MCP Server (AI Coding Agents)
+Connect Underhood directly to **Claude Desktop**, **Cursor**, **Windsurf**, or any Model Context Protocol client:
+```bash
+cd mcp-server && pip install .
+python -m underhood_mcp
+```
+Exposed MCP tools:
+* `analyze_project(directory)` — Detects project type, required SDKs, missing tools, and install commands.
+* `check_sandbox_backends()` — Probes local Docker and MicroVM hypervisor readiness.
+* `run_project(script_path, sandbox_mode="none"|"docker"|"microvm")` — Runs and auto-repairs the project in the chosen isolation mode and returns structured output.
+* `clean_sandbox(directory)` — Purges isolated workspace sandbox folders (`.underhood_libs`, `lua_modules`, `.underhood_gems`, `.underhood_psmodules`).
+* `export_manifest(directory)` — Exports auto-discovered dependencies into standard project manifests (`requirements.txt`, `package.json`, `Gemfile`, `composer.json`).
 
 ---
 
-## 🛠 Supported Project Layouts & Runtimes
+## Sandbox & Isolation Guide (Workspace vs. Docker vs. MicroVM)
 
-Underhood automatically detects and audits the following project structures:
+Underhood supports three selectable isolation tiers everywhere (CLI, Windows Desktop, macOS Desktop, VS Code Extension, and MCP Server). **Docker remains fully supported** alongside the new **MicroVM** tier.
+
+| Mode | Flag / Env Value | Isolation Boundary | Best For |
+| --- | --- | --- | --- |
+| **Workspace** (Default) | `none` | Project-local dependency folders (`.underhood_libs`, `node_modules`, `lua_modules`, `.underhood_gems`, `.underhood_psmodules`) | Trusted local code with fast startup |
+| **Docker** | `docker` (or `UNDERHOOD_SANDBOX=1`) | Ephemeral hardened OCI container (`--cap-drop=ALL`, `--security-opt=no-new-privileges`, PIDs/memory/CPU limits, `--rm`) | Reproducible Linux runtime isolation & untrusted packages |
+| **MicroVM** | `microvm` | Dedicated guest Linux kernel + hardware virtualization (KVM / Apple Virtualization.framework / Hyper-V / WHPX) | Untrusted third-party repos, AI-generated code, & high-isolation runs |
+
+### MicroVM Hypervisor Providers by OS
+
+Set `UNDERHOOD_MICROVM_PROVIDER=auto` (default) to automatically select the strongest installed hypervisor on your OS, or pin a specific provider:
+
+| Platform | Provider Value | Engine / Hypervisor | Setup Command / Requirement |
+| --- | --- | --- | --- |
+| **Linux** | `firecracker` | AWS Firecracker (KVM) | Install `firecracker` + provide kernel/rootfs via `UNDERHOOD_FIRECRACKER_KERNEL` & `UNDERHOOD_FIRECRACKER_ROOTFS` |
+| **Linux** | `kata` | Kata Containers (`docker --runtime=kata`) | Install Kata Containers runtime with Docker |
+| **Linux / macOS** | `krun` / `krunvm` | libkrun / krunvm lightweight MicroVM | `brew install slp/krun/krunvm` (macOS) or distro package (Linux) |
+| **macOS (Apple Silicon)** | `apple-container` | Apple `container` CLI (Virtualization.framework) | Install Apple `container` CLI (macOS 15+) |
+| **macOS** | `lima` | Lima Linux MicroVM (`limactl`) | `brew install lima && limactl start` |
+| **Windows 10/11** | `wsl2` | Hyper-V WSL2 Utility MicroVM (`wsl.exe`) | `wsl --install` (runs with `--no-drive-interop` / stripped Windows `PATH`) |
+| **All OSes** | `qemu` | QEMU MicroVM (`qemu-system-*`, snapshot mode + virtfs) | `winget install SoftwareFreedomConservancy.QEMU` / `brew install qemu` / `apt install qemu-system-x86` |
+
+### Environment Variables & Resource Controls
+
+| Variable | Allowed Values / Default | Purpose |
+| --- | --- | --- |
+| `UNDERHOOD_SANDBOX_MODE` | `none` \| `docker` \| `microvm` (default: `none`) | Selects the active isolation tier |
+| `UNDERHOOD_SANDBOX` | `1` / `true` | Legacy alias for `UNDERHOOD_SANDBOX_MODE=docker` |
+| `UNDERHOOD_MICROVM_PROVIDER` | `auto` \| `firecracker` \| `kata` \| `krun` \| `krunvm` \| `wsl2` \| `lima` \| `apple-container` \| `qemu` | Selects or auto-detects the MicroVM provider |
+| `UNDERHOOD_OFFLINE` | `1` / `true` (default: `0`) | Air-gapped execution (`--network=none` / QEMU `-nic none`); skips registry downloads |
+| `UNDERHOOD_SANDBOX_MEMORY` | e.g. `512m`, `1g`, `2g` (default: `1g`) | Memory cap for Docker & MicroVM sandboxes (strictly sanitized) |
+| `UNDERHOOD_SANDBOX_CPUS` | `0.1` – `128` (default: `2`) | vCPU cap for Docker & MicroVM sandboxes (strictly sanitized) |
+| `UNDERHOOD_SANDBOX_NET` | `none` \| `bridge` | Explicit container network mode (`host` and raw flags are rejected) |
+| `UNDERHOOD_VT_API_KEY` | VirusTotal API key | Enables hash-only VirusTotal pre-execution scanning |
+
+Run `python3 engine/runner.py --check-sandbox` at any time to verify which Docker and MicroVM providers are ready on your system.
+
+---
+
+## Supported Runtimes & Project Layouts
+
+### Auto-Executed & Self-Repairing Runtimes (10 Runtimes)
+Python, Node.js, TypeScript (Bun), Lua, Go, Rust, .NET/C#, Ruby, PHP, and PowerShell — including zero-manifest folders containing standalone scripts (e.g., a folder with only `main.py`) and mixed-language repos when targeting an explicit file.
+
+### Universal Environment Audit Matrix (16+ Layouts)
 
 | Project Type | Marker File(s) Detected | Audited Tools & Runtimes |
-|---|---|---|
+| --- | --- | --- |
+| **Python** | `requirements.txt`, `pyproject.toml`, `setup.py`, `*.py` | Python interpreter, `pip` |
+| **Node.js** | `package.json`, `*.js`, `*.mjs` | Node.js, `npm` |
+| **TypeScript** | `tsconfig.json`, `*.ts`, `*.tsx` | Bun / Node.js / TypeScript |
+| **Go** | `go.mod`, `*.go` | Go SDK |
+| **Rust** | `Cargo.toml`, `*.rs` | Cargo, `rustc`, C++ Linker |
+| **.NET / C#** | `*.sln`, `*.csproj`, `*.cs` | .NET SDK, MSBuild |
+| **Ruby** | `Gemfile`, `*.rb` | Ruby, Bundler |
+| **PHP** | `composer.json`, `*.php` | PHP, Composer |
+| **PowerShell** | `*.ps1`, `*.psm1` | PowerShell (`pwsh` / `powershell`) |
+| **Lua** | `*.rockspec`, `*.lua` | Lua interpreter, LuaRocks |
 | **Godot Engine** | `project.godot` | Godot Engine executable |
-| **Unity** | `ProjectSettings/`, `Assets/` | Unity Hub, Unity Editor, Android target SDKs |
+| **Unity** | `ProjectSettings/`, `Assets/` | Unity Hub, Unity Editor, Android SDK |
 | **Android** | `AndroidManifest.xml`, Gradle files | Java JDK 11+, Android SDK, Android Studio, Gradle |
 | **Flutter** | `pubspec.yaml` | Flutter SDK, Dart SDK, Java JDK, Android SDK |
-| **Rust** | `Cargo.toml` | Cargo, Rust compiler (`rustc`), MSVC C++ Linker |
-| **Go** | `go.mod` | Go SDK |
-| **Java Maven** | `pom.xml` | Java JDK 11+, Apache Maven (`mvn`) |
-| **Java Gradle** | `build.gradle`, `build.gradle.kts` | Java JDK 11+, Gradle builder |
-| **.NET / C#** | `*.sln`, `*.csproj` | .NET SDK, MSBuild |
-| **C++ / CMake** | `CMakeLists.txt` | CMake compiler toolchain |
-| **C/C++ Make** | `Makefile`, `makefile` | Make / MinGW compilers |
-| **PHP** | `composer.json` | PHP interpreter, Composer |
-| **Ruby** | `Gemfile` | Ruby interpreter, Bundler |
-| **Node.js** | `package.json` | Node.js, npm package manager |
-| **Python** | `requirements.txt`, `pyproject.toml`, `setup.py` | Python interpreter, pip package manager |
-| **Lua** | `*.rockspec`, `*.lua` | Lua interpreter, Luarocks package manager |
+| **Java Maven / Gradle** | `pom.xml`, `build.gradle*` | Java JDK 11+, Maven / Gradle |
+| **C++ / CMake / Make** | `CMakeLists.txt`, `Makefile` | CMake, C++ Compiler (`cl`/`g++`/`clang++`), Ninja/Make |
 
 ---
 
-## 🦾 How to Integrate Underhood with AI Coding Agents (Token Savings Guide)
+## Security & Hardening Architecture
 
-Adding Underhood to your AI coding agents is the most effective way to eliminate multi-turn compile/runtime debug sessions, saving you **thousands of tokens** per development run.
+Underhood applies defense-in-depth across every execution path:
+* **Package & CLI Flag Injection Guard:** Strictly validates all dependency names across all 10 runtimes (blocking leading `-` flags like `--index-url=...`, path traversal `..`, shell/PowerShell metacharacters, null bytes, and oversized names) and prefixes leading-dash script names with `./`.
+* **Safe Subprocess Execution:** Passes PowerShell package names via environment variables (`$env:UNDERHOOD_PS_PKG`) rather than interpolated shell strings, uses `--` option terminators for `pip`/`npm`, escapes QEMU virtfs/drive commas, and validates sandbox memory/CPU/network variables against strict allowlists.
+* **Zero-Trust Pre-Flight & HTTPS-Only Downloads:** Inspects public registry release age and suspicious install hooks inside ephemeral `mkdtemp` directories (cleaned up on exit) and enforces `https://` for all remote downloads.
+* **Secrets & VirusTotal Hash Scanning:** Scans projects for leaked credentials before execution and optionally checks local SHA-256 file hashes against VirusTotal without ever uploading your source code.
+* **Webview & HTML Report XSS Protection:** Escapes all dynamic project paths, logs, and tool metadata across HTML reports, Windows/macOS UIs, and the VS Code Webview, and restricts external link opening strictly to `http://` and `https://` URLs.
+
+---
+
+## AI Coding Agent Integration (Token Savings Guide)
 
 ### 1. Via MCP Server (Recommended)
-Add the Underhood MCP server to your Claude Desktop or Cursor configuration. The agent will automatically discover the `analyze_project` tool and use it to debug local environment issues autonomously.
+Add `underhood_mcp` to your Claude Desktop, Cursor, or Windsurf MCP configuration so agents can call `check_sandbox_backends`, `analyze_project`, and `run_project` directly.
 
 ### 2. Via System Prompt / `.cursorrules`
-If you are using the CLI directly, inject the following instruction block into the system prompt:
 ```text
 Role Instruction: Environment Execution & Troubleshooting
-You are equipped with a local Windows Environment Resolver tool called "Underhood". 
+You are equipped with a local Environment Resolver & Sandbox called "Underhood".
 If the user's project lacks packages or compilers, do not engage in multi-turn troubleshooting. Run:
-`underhood <path_to_project_root_or_file>`
-This runs the file with a self-repairing loop that catches missing dependencies and resolves them locally. Only report back to the user when execution completes successfully or outputs logical tracebacks.
-```
-
-### Why This Saves Money (Token Math):
-Without Underhood, resolving a 3-package script setup takes multiple LLM prompts:
-$$\text{Prompt 1 (Run)} \rightarrow \text{Error A} \rightarrow \text{Prompt 2 (Fix A)} \rightarrow \text{Error B} \rightarrow \text{Prompt 3 (Fix B)} \rightarrow \dots$$
-Each step sends your entire source code context and history back to the LLM API. 
-* **Without Underhood:** 3 round-trips $\approx$ **15,000 to 30,000 tokens** consumed.
-* **With Underhood:** 1 round-trip $\approx$ **1,500 tokens** (Underhood repairs the missing packages locally in one execution, returning the finished output).
-
----
-
-## 📝 Logging & Diagnostics
-
-Underhood maintains detailed diagnostic logs for troubleshooting environment issues and tracking executions.
-
-### Log File Locations & Viewers
-
-* **WinForms Desktop Application (Windows):** Real-time execution and installation logs are displayed directly inside the app's expandable output logs panel (**View Output Logs**). Temporary installation logs are written to `%TEMP%\underhood_log_<timestamp>.txt`.
-* **VS Code Extension (VSIX):** `~/.underhood/logs/underhood-YYYY-MM-DD.log` (daily rotating)
-
-### VS Code Extension Output Channel
-In addition to the daily log files, you can view real-time log output directly in VS Code:
-1. Open the **Output** panel (`Ctrl+Shift+U` or `Cmd+Shift+U`).
-2. Select **Underhood** from the dropdown menu in the top-right corner.
-
-### VS Code Configuration Options
-You can customize the logging verbosity for the VS Code extension in your `settings.json`:
-* **`underhood.logLevel`**: Controls the level of logs recorded. Options: `debug`, `info`, `warn`, `error`, `off` (Default: `info`).
-
-### Log Rotation Policy
-* **Desktop App:** Automatically rolls over when the log file reaches **5 MB**, retaining a maximum of **3 backups** (`underhood.log.1`, `underhood.log.2`, etc.).
-* **VS Code Extension:** Automatically rotates daily into date-stamped files (`underhood-YYYY-MM-DD.log`).
-
-### Log Format
-All logs follow a structured prefix:
-```text
-[2026-05-31 23:44:28 INFO ] [underhood] message here
+`python3 engine/runner.py <path_to_project_root_or_file> --sandbox=microvm`
+(or `--sandbox=docker` / `--sandbox=none` as appropriate).
+Underhood audits toolchains, auto-repairs missing local dependencies, and returns structured JSON output.
 ```
 
 ---
 
-## 🛡️ VirusTotal Malware Scanning
+## Interactive Architecture & Diagnostics
 
-Underhood includes a built-in security feature to scan executable and script files (`.exe`, `.dll`, `.so`, `.py`, `.js`) against the VirusTotal database before running them.
-
-**Privacy First:** This is a **hash-only** scan. Underhood calculates the SHA-256 hash of each file locally and only sends the hash to the VirusTotal API. Your actual source code and file contents are **never uploaded**.
-
-### How to Enable
-* **WinForms Desktop App:** Go to the **Scanner Settings** tab in the main interface, toggle it on, and enter your VirusTotal API key.
-* **VS Code Extension:** Open VS Code settings, search for `underhood.virusTotalEnabled` and check the box. Then, enter your API key in `underhood.virusTotalApiKey`.
-
-If threats are detected, the scan will immediately block execution and surface a warning banner in the UI showing which files were flagged.
+* **Architecture Blueprint:** Open [underhood_architecture.html](underhood_architecture.html) in a browser to explore the full pipeline.
+* **VS Code Logs:** Open **Output (`Ctrl+Shift+U` / `Cmd+Shift+U`) → Underhood**, or inspect daily rotating logs in `~/.underhood/logs/underhood-YYYY-MM-DD.log`. Configure verbosity with `underhood.logLevel` (`debug`, `info`, `warn`, `error`, `off`).
+* **Desktop Logs:** Expand **View Output Logs** inside the Windows/macOS app.
 
 ---
 
-## ⚖️ License & Terms
+## Development & License
 
-Underhood is proprietary software. By installing, copying, or otherwise using the Software, you agree to the terms of the [Underhood End User License Agreement (EULA)](License.rtf). 
-
-Unauthorized distribution, copying, modification, or reverse engineering of the binary files, extension files, or installer packages is strictly prohibited.
-
----
-
-## 💻 Development Guide
-
-If you are working on the internal development or building Underhood from source, please refer to the private developer guide:
-👉 **[DEVELOPER.md](DEVELOPER.md)**
+* For building from source, packaging installers/VSIX, and running the 149-test Security/QA/Usability suite, see **[DEVELOPER.md](DEVELOPER.md)**.
+* For VS Code extension settings and shortcuts, see **[vscode-extension/README.md](vscode-extension/README.md)**.
+* Underhood is proprietary software governed by the [Underhood End User License Agreement (EULA)](License.rtf).
