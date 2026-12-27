@@ -1039,6 +1039,53 @@ button, input {
   color: var(--sky);
 }
 
+/* About / Why I Built This */
+.about-card {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 36px 40px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--emerald);
+  border-radius: var(--radius-md);
+}
+
+.about-prose {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.about-prose p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.72;
+  color: #cbd5e1;
+}
+
+.about-prose p:last-child {
+  color: #f1f5f9;
+}
+
+.about-pledge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 640px) {
+  .about-card {
+    padding: 24px 20px;
+  }
+  .about-prose p {
+    font-size: 15px;
+  }
+}
+
 /* Footer */
 .site-footer {
   border-top: 1px solid var(--border);
